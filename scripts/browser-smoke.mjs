@@ -269,7 +269,7 @@ try {
   const step = await page.evaluate(() => document.querySelector('.tutorial .step')?.textContent);
   console.log('tutorial step now:', step);
   await shot('23-tutorial');
-  if (!step || !/Step 2/.test(step)) throw new Error('Tutorial did not advance past movement: ' + step);
+  if (!step || !/Passo 2/.test(step)) throw new Error('Tutorial did not advance past movement: ' + step);
 } catch (e) {
   console.error('❌ Smoke test failed:', e);
   await shot('error').catch(() => {});
