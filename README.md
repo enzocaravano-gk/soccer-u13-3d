@@ -20,6 +20,10 @@ Gioca qui: https://enzocaravano-gk.github.io/soccer-u13-3d/
 
 A ogni aggiornamento di `main` il workflow [Pubblica su GitHub Pages](.github/workflows/pages.yml) esegue i test, compila il gioco e lo pubblica su GitHub Pages. Se un test fallisce, la versione online resta quella precedente. Si può anche avviare a mano dalla scheda Actions di GitHub.
 
+## Sviluppato con assistenti AI
+
+Come il progetto originale, anche questa versione è stata scritta in gran parte con assistenti di programmazione AI, guidati, provati e pubblicati da una persona. Aspettati quindi qualche bug, scelte discutibili o parti da sistemare: se qualcosa sembra strano, probabilmente lo è, e segnalarlo è utile.
+
 ## Giocare in locale
 
 Serve [Node.js](https://nodejs.org) 22 o successivo e un browser con WebGL2.

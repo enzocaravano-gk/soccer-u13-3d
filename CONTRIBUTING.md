@@ -9,7 +9,7 @@ Thanks for your interest! Open Clutch XI is a free 3D football game for the brow
 
 Please read the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately, as described in [SECURITY.md](SECURITY.md).
 
-**Most of this codebase was written with AI assistance** (see the [README](README.md#built-with-ai-assistance-what-that-means-here)). If something looks wrong or odd, it may well be. Questioning it is welcome, and so is a careful fix. You don't need to understand the whole project to contribute: one file, one bug or one paragraph of docs is enough. New to open source? [Learning open source with Open Clutch XI](docs/learning/open-source.md) walks through a first contribution.
+**Most of this codebase was written with AI assistance** (see the [README](README.md#sviluppato-con-assistenti-ai)). If something looks wrong or odd, it may well be. Questioning it is welcome, and so is a careful fix. You don't need to understand the whole project to contribute: one file, one bug or one paragraph of docs is enough. New to open source? [Learning open source with Open Clutch XI](docs/learning/open-source.md) walks through a first contribution.
 
 ## Ways to help (no code needed for many of them)
 
