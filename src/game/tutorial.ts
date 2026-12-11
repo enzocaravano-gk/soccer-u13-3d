@@ -207,7 +207,7 @@ export class Tutorial {
         'Tutorial completato',
         this.keys.has('lob')
           ? `Sei pronto! Filtranti (${this.keys('through')}) e pallonetti (${this.keys('lob')}) aprono le difese. In difesa ${this.keys('pass')} contrasta, ${this.keys('shoot')} fa la scivolata e ${this.keys('through')} cambia giocatore. Premi ${this.keys('pause')} ed esci per giocare una partita.`
-          : `Sei pronto! ${this.keys('through')} fa un filtrante nello spazio. Quando la palla ce l'hanno gli avversari, i pulsanti diventano Contrasto, Cambia e Scivolata. Premi ${this.keys('pause')} ed esci per giocare una partita.`,
+          : `Sei pronto! Tieni premuto ${this.keys('pass')} per un cross: più lo tieni, più va lontano. Quando la palla ce l'hanno gli avversari, i pulsanti diventano Contrasto (con lo scatto: scivolata) e Cambia. Premi ${this.keys('pause')} ed esci per giocare una partita.`,
         true,
       );
       return;

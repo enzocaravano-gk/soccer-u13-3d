@@ -306,7 +306,9 @@ describe('tutorial: playtest regressions (lost possession, camera, switching, in
       t.handle('skip');
     }
     expect(t.finished).toBe(true);
-    expect(lastText(shown)).toMatch(/Contrasto, Cambia e Scivolata/);
+    expect(lastText(shown)).toMatch(/Tieni premuto <kbd>Passa<\/kbd> per un cross/);
+    expect(lastText(shown)).toMatch(/Contrasto \(con lo scatto: scivolata\) e Cambia/);
+    expect(lastText(shown)).not.toMatch(/Filtrant/);
   });
 
   it('touch: without a reset button, a lost ball is returned automatically and the hint says so', () => {

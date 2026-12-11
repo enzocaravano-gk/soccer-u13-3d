@@ -12,8 +12,9 @@
  * Touch controls for phones and tablets — designed for thumbs rather than copied from the keyboard:
  * - Left half: a floating virtual joystick that appears where the thumb lands. Pushing it to the
  *   rim sprints (no separate sprint button).
- * - Right: three large contextual buttons. Attacking: Shoot (hold to charge), Pass, Through ball.
- *   Defending: Tackle, Switch player, Slide.
+ * - Right: two large contextual buttons (SOCCER U13). Attacking: TIRA (hold to charge) and PASSA
+ *   (tap: pass; hold: cross, longer hold = longer cross). Defending: CONTRASTO (with the joystick at
+ *   the rim it becomes a slide) and CAMBIA (switch player).
  * - A pause button. Gestures are blocked from scrolling / zooming the page during play.
  * Same game rules as every other device: these only produce the standard InputFrame actions.
  */
@@ -22,6 +23,8 @@ export type TouchAction = 'shoot' | 'pass' | 'through' | 'tackle' | 'switch' | '
 const RADIUS = 56; // px: joystick throw
 const DEAD = 0.12;
 const SPRINT_AT = 0.92;
+/** ms: holding PASSA longer than this turns the pass into a cross (a lob, charged from that moment). */
+export const CROSS_HOLD_MS = 260;
 
 export class TouchControls {
   readonly el: HTMLElement;
@@ -37,6 +40,8 @@ export class TouchControls {
   private base: HTMLElement;
   private knob: HTMLElement;
   private buttons: HTMLButtonElement[] = [];
+  /** PASSA is being held: when it went down, and whether it has already become a cross. */
+  private passHold: { t: number; cross: boolean; timer: ReturnType<typeof setTimeout> | null } | null = null;
   private visible = false;
   onPause: (() => void) | null = null;
   /** Timestamp of the latest touch input (for latency diagnostics; consumed by the input poll). */
@@ -49,9 +54,8 @@ export class TouchControls {
     el.innerHTML = `
       <div class="touch-stick-zone"><div class="touch-base"><div class="touch-knob"></div></div></div>
       <div class="touch-buttons">
-        <button class="tb tb-a" data-slot="0"><span></span></button>
-        <button class="tb tb-b" data-slot="1"><span></span></button>
-        <button class="tb tb-c" data-slot="2"><span></span></button>
+        <button class="tb tb-a" data-slot="0"><span></span><small></small></button>
+        <button class="tb tb-b" data-slot="1"><span></span><small></small></button>
       </div>
       <button class="touch-pause" aria-label="Pausa">❚❚</button>`;
     parent.appendChild(el);
@@ -67,17 +71,26 @@ export class TouchControls {
     for (const b of this.buttons) {
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        b.setPointerCapture(e.pointerId);
+        try {
+          b.setPointerCapture(e.pointerId);
+        } catch {
+          // The pointer is already gone (a very quick tap): the press still counts.
+        }
         const a = this.actionFor(+b.dataset.slot!);
         this.lastEventT = e.timeStamp || performance.now();
+        b.classList.add('on');
+        if (a === 'pass') {
+          this.passDown(b);
+          return;
+        }
         this.down.add(a);
         this.tapped.add(a);
-        b.classList.add('on');
       });
       const up = (e: PointerEvent) => {
         e.preventDefault();
+        if (this.passHold && +b.dataset.slot! === 1) this.passUp(b);
         for (const a of ['shoot', 'pass', 'through', 'tackle', 'switch', 'lob'] as TouchAction[]) if (this.slotOf(a) === +b.dataset.slot!) this.down.delete(a);
-        b.classList.remove('on');
+        b.classList.remove('on', 'cross');
       };
       b.addEventListener('pointerup', up);
       b.addEventListener('pointercancel', up);
@@ -126,7 +139,35 @@ export class TouchControls {
     if (!on) this.reset();
   }
 
+  /** PASSA pressed: nothing happens yet; past {@link CROSS_HOLD_MS} it becomes a cross that charges until release. */
+  private passDown(b: HTMLButtonElement): void {
+    this.cancelPassHold();
+    const hold = { t: performance.now(), cross: false, timer: null as ReturnType<typeof setTimeout> | null };
+    hold.timer = setTimeout(() => {
+      hold.timer = null;
+      if (this.passHold !== hold) return;
+      hold.cross = true;
+      this.down.add('lob');
+      this.tapped.add('lob');
+      b.classList.add('cross');
+    }, CROSS_HOLD_MS);
+    this.passHold = hold;
+  }
+  /** PASSA released: a short press is a pass; a long one lets the cross go (the lob is released). */
+  private passUp(b: HTMLButtonElement): void {
+    const hold = this.passHold!;
+    this.cancelPassHold();
+    if (hold.cross) this.down.delete('lob');
+    else this.tapped.add('pass');
+    b.classList.remove('cross');
+  }
+  private cancelPassHold(): void {
+    if (this.passHold?.timer) clearTimeout(this.passHold.timer);
+    this.passHold = null;
+  }
+
   private reset(): void {
+    this.cancelPassHold();
     this.down.clear();
     this.tapped.clear();
     this.stickId = null;
@@ -140,25 +181,28 @@ export class TouchControls {
     if (d === this.defending) return;
     this.defending = d;
     // Release anything held across the switch so a held "shoot" doesn't become a held "tackle".
+    this.cancelPassHold();
     this.down.clear();
-    for (const b of this.buttons) b.classList.remove('on');
+    for (const b of this.buttons) b.classList.remove('on', 'cross');
     this.relabel();
   }
 
   private actionFor(slot: number): TouchAction {
-    return (this.defending ? ['tackle', 'switch', 'lob'] : ['shoot', 'pass', 'through'])[slot] as TouchAction;
+    return (this.defending ? ['tackle', 'switch'] : ['shoot', 'pass'])[slot] as TouchAction;
   }
   private slotOf(a: TouchAction): number {
-    return ({ shoot: 0, tackle: 0, pass: 1, switch: 1, through: 2, lob: 2 } as Record<TouchAction, number>)[a];
+    return ({ shoot: 0, tackle: 0, pass: 1, switch: 1, lob: 1, through: -1 } as Record<TouchAction, number>)[a];
   }
   private relabel(): void {
-    const labels = this.defending ? ['Contrasto', 'Cambia', 'Scivolata'] : ['Tira', 'Passa', 'Filtrante'];
+    const labels = this.defending ? ['Contrasto', 'Cambia'] : ['Tira', 'Passa'];
+    const subs = this.defending ? ['+ scatto: scivolata', ''] : ['tieni: più forte', 'tieni: cross'];
     this.buttons.forEach((b, i) => {
       b.querySelector('span')!.textContent = labels[i];
+      b.querySelector('small')!.textContent = subs[i];
     });
   }
 
-  /** Held this frame (or tapped since the last poll). Defending "lob" = slide tackle, per the standard mapping. */
+  /** Held this frame (or tapped since the last poll). PASSA held long = "lob" (a cross). */
   isDown(a: TouchAction): boolean {
     return this.down.has(a) || this.tapped.has(a);
   }

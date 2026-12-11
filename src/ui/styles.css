@@ -1656,28 +1656,38 @@ body {
   transform: scale(0.94);
   filter: brightness(1.25);
 }
+.tb {
+  align-content: center;
+  gap: 4px;
+}
+.tb small {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.85;
+}
+.tb small:empty {
+  display: none;
+}
+/* SOCCER U13: two big buttons, TIRA on the outside (under the thumb), PASSA up and to the left of it. */
 .tb-a {
-  width: 92px;
-  height: 92px;
+  width: 100px;
+  height: 100px;
   right: 0;
   bottom: 0;
-  background: rgba(220, 38, 38, 0.72);
+  background: rgba(220, 38, 38, 0.75);
 }
 .tb-b {
-  width: 76px;
-  height: 76px;
-  right: 108px;
-  bottom: 6px;
-  background: rgba(37, 99, 235, 0.72);
+  width: 92px;
+  height: 92px;
+  right: 112px;
+  bottom: 38px;
+  background: rgba(37, 99, 235, 0.75);
 }
-.tb-c {
-  width: 76px;
-  height: 76px;
-  right: 26px;
-  bottom: 108px;
-  background: rgba(22, 163, 74, 0.72);
-  font-size: 10.5px;
-  letter-spacing: -0.02em;
+.tb-b.cross {
+  background: rgba(234, 179, 8, 0.85);
+  box-shadow: 0 0 0 4px rgba(253, 224, 71, 0.45);
 }
 .touch-pause {
   position: absolute;
@@ -2289,11 +2299,7 @@ a:focus-visible {
 }
 .touch.left-handed .tb-b {
   right: auto;
-  left: 108px;
-}
-.touch.left-handed .tb-c {
-  right: auto;
-  left: 26px;
+  left: 112px;
 }
 .touch.left-handed .touch-stick-zone {
   left: 50%;
