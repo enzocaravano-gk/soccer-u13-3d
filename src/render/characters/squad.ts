@@ -24,7 +24,7 @@ import type { BodyType } from './assets';
 export type SquadMix = 'mixed' | 'women' | 'men';
 
 /** Button labels for the Teams setting. */
-export const SQUAD_LABELS: Record<SquadMix, string> = { mixed: 'Mixed', women: 'Women', men: 'Men' };
+export const SQUAD_LABELS: Record<SquadMix, string> = { mixed: 'Miste', women: 'Ragazze', men: 'Ragazzi' };
 
 /**
  * The body a player is drawn with. Mixed squads alternate down the squad list, offset between the two

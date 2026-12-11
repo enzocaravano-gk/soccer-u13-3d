@@ -64,8 +64,14 @@ export interface MatchOptions {
   mode: GameMode;
   format: MatchFormat;
   difficulty: Difficulty;
-  /** Match length in real seconds. */
+  /** Match length in real seconds (all periods together). */
   duration: number;
+  /**
+   * How many periods the match is split into: 1 = one continuous match, 4 = quarters, as in youth
+   * 9-a-side football. Each period lasts `duration / periods`; between periods the referee whistles and
+   * the teams take turns to kick off.
+   */
+  periods?: number;
   seed?: number;
   /** Goal replays: off, only standout goals, or every goal. `true`/`false` map to 'best'/'off'. */
   replays?: boolean | ReplayMode;
@@ -148,6 +154,8 @@ export interface MatchEvents extends WorldEvents {
   humanKick: { playerId: number; kind: string };
   switched: { playerId: number };
   fullTime: { score: [number, number]; winner: TeamId | null };
+  /** A period (not the last) has ended; the next one starts with a kick-off. */
+  periodEnd: { period: number; score: [number, number] };
   nearMiss: { team: TeamId };
   penalty: { team: TeamId; scored: boolean; kicks: PenaltyKick[] };
   card: { playerId: number; team: TeamId; card: 'yellow' | 'red' };
@@ -182,6 +190,8 @@ export class Match {
   phaseTime = 0;
   /** Elapsed match time in real seconds. */
   clock = 0;
+  /** The period being played, from 1 to `options.periods`. */
+  period = 1;
   restart: RestartInfo | null = null;
   /** Human-controlled player (team 0), or null when AI-only. */
   humanId: number | null = null;
@@ -248,6 +258,7 @@ export class Match {
       autoSwitch: true,
       aiOnly: false,
       teamNames: ['Home', 'Away'],
+      periods: 1,
       rules: rulesForFormat(opts.format),
       ...opts,
     };
@@ -281,9 +292,23 @@ export class Match {
     return this.humanId === null ? null : this.world.players[this.humanId];
   }
 
-  /** Displayed match minute (0..90). */
+  /**
+   * Displayed match minute: 0..90 for a one-period match, 0..60 for a match in periods (youth football
+   * plays four quarters of 15 minutes).
+   */
   get minute(): number {
-    return Math.min(90, (this.clock / this.options.duration) * 90);
+    const full = this.options.periods > 1 ? 60 : 90;
+    return Math.min(full, (this.clock / this.options.duration) * full);
+  }
+
+  /** Clock time (real seconds) at which the current period ends. */
+  get periodEnd(): number {
+    return (this.options.duration * this.period) / this.options.periods;
+  }
+
+  /** Real seconds left in the current period (never negative). */
+  get periodTimeLeft(): number {
+    return Math.max(0, this.periodEnd - this.clock);
   }
 
   get winner(): TeamId | null {
@@ -439,14 +464,14 @@ export class Match {
       // There is no substitute keeper, so a keeper is never sent off (documented simplification).
       if (off.isGK && sanction === 'red') sanction = (this.cards.get(off.id)?.yellow ?? 0) >= 1 ? 'none' : 'yellow';
       const restart: RestartInfo = { type, team: victimTeam, x, z, takerId: -1 };
-      const text = `${pen ? 'Penalty' : 'Free kick'} to ${this.teamName(victimTeam)} — foul by ${off.name}`;
+      const text = `${pen ? 'Rigore' : 'Punizione'} per ${this.teamName(victimTeam)}, fallo di ${off.name}`;
       // Law 5.3: play on when stopping play would punish the fouled team. Not for penalty-area fouls here.
       if (!pen && this.rules.advantage && this.advantageAvailable(victimTeam)) {
         this.advantage = { restart, team: victimTeam, t: 0, sanction, offenderId: off.id, text };
         this.officials.refSignal('advantage', dir, 0, 1.8);
         this.events.emit('advantage', { team: victimTeam, outcome: 'playing' });
-        this.events.emit('banner', { text: 'ADVANTAGE', sub: `Foul by ${off.name} — play on`, kind: 'info' });
-        this.events.emit('decision', { text: `Advantage to ${this.teamName(victimTeam)} after a foul by ${off.name}` });
+        this.events.emit('banner', { text: 'VANTAGGIO', sub: `Fallo di ${off.name}, si gioca`, kind: 'info' });
+        this.events.emit('decision', { text: `Vantaggio per ${this.teamName(victimTeam)} dopo un fallo di ${off.name}` });
         return;
       }
       this.callFoul(restart, off.id, sanction, text);
@@ -476,7 +501,7 @@ export class Match {
 
   private callFoul(restart: RestartInfo, offenderId: number, sanction: Sanction, text: string): void {
     const pen = restart.type === 'penalty';
-    this.stopPlay(restart, pen ? 'PENALTY!' : 'FOUL', pen ? 'big' : 'info', text);
+    this.stopPlay(restart, pen ? 'RIGORE!' : 'FALLO', pen ? 'big' : 'info', text);
     if (sanction !== 'none') this.applySanction(offenderId, sanction);
   }
 
@@ -491,16 +516,16 @@ export class Match {
       rec.yellow++;
       this.officials.refSignal('yellow', 0, 0, 1.8, true);
       this.events.emit('card', { playerId: p.id, team: p.team, card: 'yellow' });
-      this.events.emit('banner', { text: 'YELLOW CARD', sub: `${p.name} (#${p.number}), ${this.teamName(p.team)}`, kind: 'info' });
-      this.events.emit('decision', { text: `Yellow card for ${p.name}, ${this.teamName(p.team)}` });
+      this.events.emit('banner', { text: 'CARTELLINO GIALLO', sub: `${p.name} (n. ${p.number}), ${this.teamName(p.team)}`, kind: 'info' });
+      this.events.emit('decision', { text: `Cartellino giallo per ${p.name}, ${this.teamName(p.team)}` });
       if (rec.yellow < 2) return;
     }
     rec.red = true;
     if (sanction === 'yellow') this.officials.refSignal('red', 0, 0, 1.8, true);
     else this.officials.refSignal('red', 0, 0, 2, true);
     this.events.emit('card', { playerId: p.id, team: p.team, card: 'red' });
-    this.events.emit('banner', { text: 'RED CARD', sub: `${p.name} (#${p.number}) is sent off`, kind: 'big' });
-    this.events.emit('decision', { text: `Red card: ${p.name}, ${this.teamName(p.team)}, is sent off` });
+    this.events.emit('banner', { text: 'CARTELLINO ROSSO', sub: `${p.name} (n. ${p.number}) è espulso`, kind: 'big' });
+    this.events.emit('decision', { text: `Cartellino rosso: ${p.name}, ${this.teamName(p.team)}, è espulso` });
     this.sendOff(p);
   }
 
@@ -561,9 +586,9 @@ export class Match {
     this.officials.flag('offside', p.pos.x, p.pos.x, p.pos.z, 2.2);
     this.stopPlay(
       { type: 'freeKick', team: def, x: this.clampX(p.pos.x), z: this.clampZ(p.pos.z), takerId: -1, indirect: true },
-      'OFFSIDE',
+      'FUORIGIOCO',
       'info',
-      `${p.name} was offside — indirect free kick to ${this.teamName(def)}`,
+      `${p.name} era in fuorigioco, punizione indiretta per ${this.teamName(def)}`,
     );
   }
 
@@ -572,9 +597,9 @@ export class Match {
     this.world.secondTouchBan = null;
     this.stopPlay(
       { type: 'freeKick', team: opp, x: this.clampX(p.pos.x), z: this.clampZ(p.pos.z), takerId: -1, indirect: true },
-      'SECOND TOUCH',
+      'DOPPIO TOCCO',
       'info',
-      `${p.name} touched the restart twice — indirect free kick to ${this.teamName(opp)}`,
+      `${p.name} ha toccato due volte, punizione indiretta per ${this.teamName(opp)}`,
     );
   }
 
@@ -1111,7 +1136,7 @@ export class Match {
           // opponents' goal → goal kick; into the thrower's own goal → corner (ballOut decides from the
           // last touch, which is still the restart taker's team).
           this.events.emit('decision', {
-            text: `No goal: a goal can't be scored directly from ${this.lastRestart!.type === 'throwIn' ? 'a throw-in' : 'an indirect free kick'}`,
+            text: `Gol annullato: non si può segnare direttamente da ${this.lastRestart!.type === 'throwIn' ? 'una rimessa laterale' : 'una punizione indiretta'}`,
           });
           this.ballOut(false);
           return;
@@ -1129,7 +1154,7 @@ export class Match {
         if (ctrl && ctrl.team !== a.team && a.t < ADVANTAGE_WINDOW) {
           this.advantage = null;
           this.events.emit('advantage', { team: a.team, outcome: 'calledBack' });
-          this.callFoul(a.restart, a.offenderId, a.sanction, `${a.text} (advantage didn't materialise)`);
+          this.callFoul(a.restart, a.offenderId, a.sanction, `${a.text} (il vantaggio non c'è stato)`);
           return;
         }
         if (a.t >= ADVANTAGE_WINDOW) {
@@ -1162,14 +1187,14 @@ export class Match {
         w.clearPossession();
       }
       // Full time.
-      if (!practice && this.clock >= this.options.duration) {
+      if (!practice && this.clock >= this.periodEnd) {
         const shotInFlight = w.lastKick && (w.lastKick.kind === 'shot' || w.lastKick.kind === 'header') && w.time - w.lastKick.time < 1.5;
-        if (!shotInFlight) this.endMatch();
+        if (!shotInFlight) this.endPeriod();
       }
     } else if (this.phase === 'stoppage') {
       this.clock += dt * 0.5;
-      if (!practice && this.clock >= this.options.duration && this.phaseTime > 0.8) {
-        this.endMatch();
+      if (!practice && this.clock >= this.periodEnd && this.phaseTime > 0.8) {
+        this.endPeriod();
         return;
       }
       if (this.phaseTime > OUT_DELAY && this.pendingRestart) this.beginRestart(this.pendingRestart);
@@ -1187,15 +1212,15 @@ export class Match {
           if (!this.hurryUpGiven && this.phaseTime > HURRY_UP_AFTER) {
             this.hurryUpGiven = true;
             this.officials.refSignal('whistle', 0, 0, 1.2);
-            this.events.emit('banner', { text: 'TAKE THE THROW-IN', sub: 'Press pass to throw', kind: 'info' });
-            this.events.emit('decision', { text: 'The referee asks for the throw-in to be taken' });
+            this.events.emit('banner', { text: 'BATTI LA RIMESSA', sub: 'Premi passaggio per lanciare', kind: 'info' });
+            this.events.emit('decision', { text: "L'arbitro chiede di battere la rimessa" });
           }
           if (this.deliberateDelay()) {
             this.countdown = COUNTDOWN_LENGTH;
             this.officials.refSignal('indirect', 0, 0, COUNTDOWN_LENGTH);
             this.events.emit('whistle', { kind: 'short' });
-            this.events.emit('banner', { text: 'TIME-WASTING', sub: 'Five-second countdown', kind: 'info' });
-            this.events.emit('decision', { text: 'The referee judges the throw-in deliberately delayed and starts a five-second countdown' });
+            this.events.emit('banner', { text: 'PERDITA DI TEMPO', sub: 'Conto alla rovescia di cinque secondi', kind: 'info' });
+            this.events.emit('decision', { text: "L'arbitro giudica la rimessa ritardata apposta e conta cinque secondi" });
           }
         } else {
           this.countdown -= dt;
@@ -1204,9 +1229,9 @@ export class Match {
             this.countdown = null;
             this.stopPlay(
               { type: 'throwIn', team: other, x: r.x, z: r.z, takerId: -1 },
-              'THROW-IN',
+              'RIMESSA LATERALE',
               'info',
-              `Throw-in awarded to ${this.teamName(other)}: not taken within five seconds`,
+              `Rimessa laterale per ${this.teamName(other)}: non battuta entro cinque secondi`,
             );
             return;
           }
@@ -1259,7 +1284,7 @@ export class Match {
       this.officials.flag('throwIn', ball.pos.x, w.attackDir(other), 0);
       this.stopPlay(
         { type: 'throwIn', team: other, x: clamp(ball.pos.x, -L2 + 1, L2 - 1), z: Math.sign(ball.pos.z) * (W2 - 0.3), takerId: -1 },
-        'THROW-IN',
+        'RIMESSA LATERALE',
         'info',
       );
       return;
@@ -1271,7 +1296,11 @@ export class Match {
     if (last === defending) {
       this.officials.flag('corner', ball.pos.x, endSide, Math.sign(ball.pos.z || 1));
       this.stats[attacking].corners++;
-      this.stopPlay({ type: 'corner', team: attacking, x: endSide * (L2 - 0.4), z: Math.sign(ball.pos.z || 1) * (W2 - 0.4), takerId: -1 }, 'CORNER', 'info');
+      this.stopPlay(
+        { type: 'corner', team: attacking, x: endSide * (L2 - 0.4), z: Math.sign(ball.pos.z || 1) * (W2 - 0.4), takerId: -1 },
+        "CALCIO D'ANGOLO",
+        'info',
+      );
     } else {
       this.officials.flag('goalKick', ball.pos.x, -endSide, 0);
       this.stopPlay(
@@ -1282,7 +1311,7 @@ export class Match {
           z: Math.sign(ball.pos.z || 1) * this.pitch.goalAreaWidth * 0.25,
           takerId: -1,
         },
-        'GOAL KICK',
+        'RIMESSA DAL FONDO',
         'info',
       );
     }
@@ -1312,17 +1341,17 @@ export class Match {
     const team = this.teamName(r.team);
     switch (r.type) {
       case 'throwIn':
-        return `Throw-in to ${team}`;
+        return `Rimessa laterale per ${team}`;
       case 'corner':
-        return `Corner kick to ${team}`;
+        return `Calcio d'angolo per ${team}`;
       case 'goalKick':
-        return `Goal kick to ${team}`;
+        return `Rimessa dal fondo per ${team}`;
       case 'penalty':
-        return `Penalty kick to ${team}`;
+        return `Rigore per ${team}`;
       case 'kickoff':
-        return `Kick-off: ${team}`;
+        return `Calcio d'inizio: ${team}`;
       default:
-        return `${r.indirect ? 'Indirect' : 'Direct'} free kick to ${team}`;
+        return `Punizione ${r.indirect ? 'indiretta' : 'diretta'} per ${team}`;
     }
   }
 
@@ -1461,8 +1490,8 @@ export class Match {
 
   private afterGoal(): void {
     this.clearMoods();
-    if (this.options.mode === 'match' && this.clock >= this.options.duration) {
-      this.endMatch();
+    if (this.options.mode === 'match' && this.clock >= this.periodEnd) {
+      this.endPeriod();
       return;
     }
     const conceded: TeamId = this.lastGoalTeam === 0 ? 1 : 0;
@@ -1475,6 +1504,32 @@ export class Match {
       p.gesture = Gesture.None;
       p.gestureTime = 0;
     }
+  }
+
+  /**
+   * The current period's time is up: full time after the last period, otherwise the referee whistles
+   * the end of the period and the next one starts with a kick-off. Kick-offs alternate between the
+   * teams (the home side kicks off periods 1 and 3, the away side periods 2 and 4). The teams don't
+   * change ends: a simplification that keeps every period readable from the same camera.
+   */
+  private endPeriod(): void {
+    if (this.period >= this.options.periods) {
+      this.endMatch();
+      return;
+    }
+    const ended = this.period;
+    this.clock = this.periodEnd;
+    this.period++;
+    this.pendingRestart = null;
+    this.advantage = null;
+    this.countdown = null;
+    this.clearMoods();
+    this.officials.refSignal('whistle', 0, 0, 1.5);
+    this.events.emit('whistle', { kind: 'long' });
+    this.events.emit('periodEnd', { period: ended, score: [this.score[0], this.score[1]] });
+    this.events.emit('banner', { text: `FINE ${ended}° TEMPO`, sub: `${this.score[0]} - ${this.score[1]} · inizia il ${this.period}° tempo`, kind: 'big' });
+    this.events.emit('decision', { text: `Fine del ${ended}° tempo` });
+    this.setupKickoff(ended % 2 === 1 ? 1 : 0);
   }
 
   private endMatch(): void {
@@ -1536,8 +1591,8 @@ export class Match {
     this.setPhase('penReady');
     this.events.emit('cut', {});
     this.events.emit('banner', {
-      text: shooterTeam === 0 ? 'YOUR KICK' : 'YOU ARE IN GOAL',
-      sub: `Round ${round}${round > 5 ? ' · Sudden death' : ''}`,
+      text: shooterTeam === 0 ? 'TOCCA A TE' : 'SEI IN PORTA',
+      sub: `Tiro ${round}${round > 5 ? ' · a oltranza' : ''}`,
       kind: 'info',
     });
   }
@@ -1667,7 +1722,7 @@ export class Match {
         const last = this.penKicks[this.penKicks.length - 1];
         last.scored = true;
         this.score[last.team]++;
-        this.events.emit('banner', { text: 'GOAL!', kind: 'goal' });
+        this.events.emit('banner', { text: 'GOL!', kind: 'goal' });
         this.events.emit('goal', { team: last.team, scorerId: shooter.id, ownGoal: false, score: [this.score[0], this.score[1]] });
       }
     }
@@ -1749,10 +1804,10 @@ export class Match {
     this.events.emit('penalty', { team, scored, kicks: this.penKicks.slice() });
     if (scored) {
       this.events.emit('goal', { team, scorerId: shooter.id, ownGoal: false, score: [this.score[0], this.score[1]] });
-      this.events.emit('banner', { text: 'GOAL!', kind: 'goal' });
+      this.events.emit('banner', { text: 'GOL!', kind: 'goal' });
     } else {
       const saved = w.lastTouchId !== null && w.players[w.lastTouchId].isGK && w.players[w.lastTouchId].team !== team;
-      this.events.emit('banner', { text: saved ? 'SAVED!' : 'MISSED!', kind: 'big' });
+      this.events.emit('banner', { text: saved ? 'PARATO!' : 'FUORI!', kind: 'big' });
       if (saved) this.stats[w.players[w.lastTouchId!].team].saves++;
     }
   }

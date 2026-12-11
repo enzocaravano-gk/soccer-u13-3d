@@ -34,7 +34,7 @@ export interface TableRow {
 }
 
 /** The criteria, in words, for the standings screen. */
-export const TIEBREAKERS = ['Points', 'Goal difference', 'Goals scored', 'Points in matches between the tied teams', 'Drawing of lots'] as const;
+export const TIEBREAKERS = ['Punti', 'Differenza reti', 'Gol segnati', 'Punti negli scontri diretti', 'Sorteggio'] as const;
 
 function rows(t: Tournament, g: number, among?: ReadonlySet<string>): Map<string, TableRow> {
   const out = new Map<string, TableRow>();

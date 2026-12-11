@@ -65,11 +65,11 @@ export class Tutorial {
   /** Every lesson. The ones available for the current control scheme are in {@link steps}. */
   readonly allSteps: Step[] = [
     {
-      name: 'Movement',
+      name: 'Movimento',
       text: (k) =>
         k.has('left') && k('up') !== k('left')
-          ? `Move your player with ${k('up')} ${k('left')} ${k('down')} ${k('right')} — the ball stays at your feet.`
-          : `Move your player with the ${k('up')} — the ball stays at your feet.`,
+          ? `Muovi il giocatore con ${k('up')} ${k('left')} ${k('down')} ${k('right')}: la palla resta tra i piedi.`
+          : `Muovi il giocatore con il ${k('up')}: la palla resta tra i piedi.`,
       needsBall: false,
       check: (t, dt, i) => {
         if (Math.hypot(i.move.x, i.move.z) > 0.3) t.progress += dt;
@@ -77,11 +77,11 @@ export class Tutorial {
       },
     },
     {
-      name: 'Sprint',
+      name: 'Scatto',
       text: (k) =>
-        k('sprint').includes('edge')
-          ? `Push the joystick all the way to the edge to sprint. Sprinting knocks the ball further ahead — faster but riskier.`
-          : `Hold ${k('sprint')} while moving to sprint. Sprinting knocks the ball further ahead — faster but riskier.`,
+        k('sprint').includes('bordo')
+          ? `Spingi il joystick fino al bordo per lo scatto. Con lo scatto la palla va più avanti: più veloce, ma più rischioso.`
+          : `Tieni premuto ${k('sprint')} mentre corri per lo scatto. Con lo scatto la palla va più avanti: più veloce, ma più rischioso.`,
       needsBall: false,
       // Fresh legs: an exhausted player can't sprint, which used to make this step impossible.
       setup: (t) => {
@@ -95,30 +95,30 @@ export class Tutorial {
       },
     },
     {
-      name: 'Passing',
-      text: (k) => `Push towards a teammate (a white ring marks the target) and press ${k('pass')} to pass.`,
+      name: 'Passaggio',
+      text: (k) => `Spingi verso un compagno (un anello bianco lo segna) e premi ${k('pass')} per passare.`,
       needsBall: true,
       setup: (t) => t.ballToHuman(),
       check: (t) => t.flags.pass,
     },
     {
-      name: 'Shooting',
-      text: (k) => `Run at goal and press ${k('shoot')} to shoot. Steer ${k('left')}/${k('right')} as you shoot to pick a corner.`,
+      name: 'Tiro',
+      text: (k) => `Corri verso la porta e premi ${k('shoot')} per tirare. Sterza ${k('left')}/${k('right')} mentre tiri per scegliere l'angolo.`,
       needsBall: true,
       setup: (t) => t.ballToHuman(),
       check: (t) => t.flags.shot,
     },
     {
-      name: 'Score!',
+      name: 'Segna!',
       text: (k) =>
-        `Now beat the keeper. Mid-power shots towards the corners curl in.${k.has('reset') ? ` Press ${k('reset')} to get the ball back any time.` : ''}`,
+        `Ora batti il portiere. I tiri di media potenza verso gli angoli girano dentro.${k.has('reset') ? ` Premi ${k('reset')} per riavere la palla quando vuoi.` : ''}`,
       needsBall: true,
       setup: (t) => t.ballToHuman(),
       check: (t) => t.flags.goal,
     },
     {
-      name: 'Skill move',
-      text: (k) => `Press ${k('skill')} with a direction to cut and burst past a defender (push backwards for a drag-back).`,
+      name: 'Dribbling speciale',
+      text: (k) => `Premi ${k('skill')} con una direzione per fintare e superare un difensore (all'indietro per una suola).`,
       // Touch controls have no skill-move button, so on touch this step is left out (not failed).
       available: (k) => k.has('skill'),
       needsBall: true,
@@ -155,7 +155,7 @@ export class Tutorial {
 
   /** "Step 3 / 6 · Passing", numbered within the lessons available to this player. */
   title(i = this.index): string {
-    return `Step ${i + 1} / ${this.steps.length} · ${this.steps[i].name}`;
+    return `Passo ${i + 1} di ${this.steps.length} · ${this.steps[i].name}`;
   }
 
   /** Steps skipped since the last restart. Completing with skips doesn't count as completing the tutorial. */
@@ -204,10 +204,10 @@ export class Tutorial {
   private render(note?: string): void {
     if (this.finished) {
       this.show(
-        'Tutorial complete',
+        'Tutorial completato',
         this.keys.has('lob')
-          ? `You're ready! Through balls (${this.keys('through')}) and lobs (${this.keys('lob')}) unlock defences. When defending, ${this.keys('pass')} tackles, ${this.keys('shoot')} slides and ${this.keys('through')} switches player. Press ${this.keys('pause')} and quit to play a match.`
-          : `You're ready! ${this.keys('through')} plays a through ball into space. When the other team has the ball, the buttons become Tackle, Switch and Slide. Press ${this.keys('pause')} and quit to play a match.`,
+          ? `Sei pronto! Filtranti (${this.keys('through')}) e pallonetti (${this.keys('lob')}) aprono le difese. In difesa ${this.keys('pass')} contrasta, ${this.keys('shoot')} fa la scivolata e ${this.keys('through')} cambia giocatore. Premi ${this.keys('pause')} ed esci per giocare una partita.`
+          : `Sei pronto! ${this.keys('through')} fa un filtrante nello spazio. Quando la palla ce l'hanno gli avversari, i pulsanti diventano Contrasto, Cambia e Scivolata. Premi ${this.keys('pause')} ed esci per giocare una partita.`,
         true,
       );
       return;
@@ -260,7 +260,7 @@ export class Tutorial {
     this.watchdog(dt, input);
     const s = this.steps[this.index];
     if (s.check(this, dt, input)) {
-      this.show(this.title(), 'Nice! ✔', true);
+      this.show(this.title(), 'Bravo! ✔', true);
       this.doneTimer = 1.1;
     }
   }
@@ -278,13 +278,13 @@ export class Tutorial {
     if (m.phase !== 'playing' && m.phase !== 'goal') this.notPlaying += dt;
     else this.notPlaying = 0;
     if (this.notPlaying > 3) {
-      this.recover('play resumed', () => this.ballToHuman());
+      this.recover('si riprende a giocare', () => this.ballToHuman());
       return;
     }
     if (!h) return;
     // Ball frozen (no one may touch it) during live play — never valid in practice.
     if (m.phase === 'playing' && w.restrictTouchTo !== null) {
-      this.recover('ball released', () => this.ballToHuman());
+      this.recover('palla liberata', () => this.ballToHuman());
       return;
     }
     // Lessons that need the ball. Explicit states, checked in order:
@@ -305,15 +305,15 @@ export class Tutorial {
       else this.outOfReach = 0;
       const canReset = this.keys.has('reset');
       if (this.stranded > 4 || this.idle > (canReset ? 8 : 5)) {
-        this.recover('ball returned to you', () => this.ballToHuman());
+        this.recover('la palla torna a te', () => this.ballToHuman());
         return;
       }
       if (this.outOfReach > 2.5 && !this.hinting) {
         this.hinting = true;
         this.render(
           canReset
-            ? `The ball is over there: run to it, or press ${this.keys('reset')} to bring it back.`
-            : 'The ball is over there: run to it. It comes back to you if it stays out of reach.',
+            ? `La palla è laggiù: corri a prenderla, o premi ${this.keys('reset')} per riportarla.`
+            : 'La palla è laggiù: corri a prenderla. Se resta lontana torna da te.',
         );
       } else if (this.outOfReach === 0 && this.hinting) {
         this.hinting = false;
@@ -325,7 +325,7 @@ export class Tutorial {
     if (pushing && h.speed < 0.3 && m.phase === 'playing') this.immobile += dt;
     else this.immobile = 0;
     if (this.immobile > 1.5) {
-      this.recover('player freed', () => {
+      this.recover('giocatore liberato', () => {
         h.place(h.pos.x, h.pos.z, h.facing);
         h.noControl = 0;
       });

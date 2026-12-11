@@ -88,6 +88,6 @@ describe('Phase 10 settings: Easy default, team composition, allowed values', ()
     const s = loadSettings();
     expect(s.difficulty).toBe('easy');
     expect(s.squad).toBe('mixed');
-    expect(s.format).toBe('5v5');
+    expect(s.format).toBe('9v9');
   });
 });

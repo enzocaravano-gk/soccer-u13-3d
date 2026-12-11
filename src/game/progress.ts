@@ -106,7 +106,7 @@ export interface PlayerProgress {
 /** Recent matches kept (older ones still count in the statistics). */
 export const HISTORY_LIMIT = 20;
 const DIFFICULTIES: readonly Difficulty[] = ['beginner', 'easy', 'medium', 'hard'];
-const FORMATS: readonly MatchFormat[] = ['3v3', '5v5', '11v11'];
+const FORMATS: readonly MatchFormat[] = ['3v3', '5v5', '9v9', '11v11'];
 /** Upper bound for any counter: far beyond real play, low enough to reject nonsense in imported files. */
 const MAX_COUNT = 1_000_000;
 const MAX_TEAMS = 200;
@@ -243,7 +243,7 @@ function unlockAchievements(p: PlayerProgress, last: MatchSummary | null, at: st
 
 const count = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= MAX_COUNT ? v : null);
 const isoDate = (v: unknown): v is string => typeof v === 'string' && v.length <= 40 && !Number.isNaN(Date.parse(v));
-const teamCode = (v: unknown): v is string => typeof v === 'string' && /^[A-Z]{2,4}$/.test(v);
+const teamCode = (v: unknown): v is string => typeof v === 'string' && /^[A-Z0-9]{2,4}$/.test(v);
 const oneOf = <T extends string>(v: unknown, allowed: readonly T[]): v is T => typeof v === 'string' && (allowed as readonly string[]).includes(v);
 
 /**

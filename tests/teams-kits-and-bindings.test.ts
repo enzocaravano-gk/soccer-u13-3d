@@ -11,6 +11,7 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { existsSync } from 'node:fs';
 import { NATIONS, nationByCode, defaultHomeCode } from '../src/sim/nations';
+import { clubByCode } from '../src/sim/clubs';
 import { resolveKits, kitsClash } from '../src/render/matchView';
 import { applyBinding } from '../src/ui/ui';
 import { DEFAULT_BINDINGS, LEGACY_BINDINGS_V1, loadSettings, KeyAction } from '../src/game/settings';
@@ -71,7 +72,7 @@ describe('key bindings', () => {
     const msg = applyBinding(b, 'pass', 'KeyJ', false); // J was shoot
     expect(b.pass[0]).toBe('KeyJ');
     expect(b.shoot).toEqual(['Space']);
-    expect(msg).toMatch(/moved/);
+    expect(msg).toMatch(/spostato/);
   });
   it('an alternative key is added without dropping the main key', () => {
     const b = fresh();
@@ -119,11 +120,12 @@ describe('settings migration', () => {
     expect(s.bindings.pass).toEqual(['KeyH']);
     expect(s.offerNewControls).toBe(false);
   });
-  it('the old club selection migrates to national teams', () => {
-    store.set('floodlight-fc-settings-v1', JSON.stringify({ homeClub: 2, awayClub: 3 }));
+  it('old club or national-team selections become SOCCER U13 clubs', () => {
+    store.set('floodlight-fc-settings-v1', JSON.stringify({ homeClub: 2, awayClub: 3, homeTeam: 'BRA', awayTeam: 'FRA' }));
     const s = loadSettings();
-    expect(nationByCode(s.homeTeam)).toBeDefined();
-    expect(nationByCode(s.awayTeam)).toBeDefined();
+    expect(clubByCode(s.homeTeam)?.short).toBe('U13');
+    expect(clubByCode(s.awayTeam)).toBeDefined();
+    expect(s.awayTeam).not.toBe(s.homeTeam);
   });
 });
 

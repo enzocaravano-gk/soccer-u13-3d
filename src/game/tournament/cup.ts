@@ -33,8 +33,11 @@ import { Rng } from '../../core/rng';
 import type { Difficulty, MatchFormat } from '../../sim/config';
 import { groupTable } from './standings';
 
-/** Short: 16 teams, 4 groups, quarter-finals. Classic: 32 teams, 8 groups, round of 16. */
-export type CupFormat = 'short16' | 'classic32';
+/**
+ * Mini: 8 teams, 2 groups, semi-finals (the youth tournament of SOCCER U13). Short: 16 teams, 4 groups,
+ * quarter-finals. Classic: 32 teams, 8 groups, round of 16.
+ */
+export type CupFormat = 'mini8' | 'short16' | 'classic32';
 /** Knockout rounds, in order. */
 export type KnockoutStage = 'R16' | 'QF' | 'SF' | 'F';
 export type Stage = 'group' | KnockoutStage;
@@ -89,11 +92,11 @@ export interface Entrant {
 }
 
 /** Number of groups per format (four teams each). */
-export const GROUPS: Record<CupFormat, number> = { short16: 4, classic32: 8 };
+export const GROUPS: Record<CupFormat, number> = { mini8: 2, short16: 4, classic32: 8 };
 /** Knockout rounds per format, in order. */
-export const KNOCKOUTS: Record<CupFormat, KnockoutStage[]> = { short16: ['QF', 'SF', 'F'], classic32: ['R16', 'QF', 'SF', 'F'] };
+export const KNOCKOUTS: Record<CupFormat, KnockoutStage[]> = { mini8: ['SF', 'F'], short16: ['QF', 'SF', 'F'], classic32: ['R16', 'QF', 'SF', 'F'] };
 /** Display names. */
-export const STAGE_NAMES: Record<Stage, string> = { group: 'Group stage', R16: 'Round of 16', QF: 'Quarter-final', SF: 'Semi-final', F: 'Final' };
+export const STAGE_NAMES: Record<Stage, string> = { group: 'Fase a gironi', R16: 'Ottavi di finale', QF: 'Quarti di finale', SF: 'Semifinale', F: 'Finale' };
 /** Average goals per team per match in the result model (close to real international football). */
 export const MEAN_GOALS = 1.3;
 /** Chance that a penalty is scored in a simulated shootout. */
@@ -275,6 +278,17 @@ export function playerFinish(t: Tournament): 'champion' | Stage | null {
 function firstRoundPairs(format: CupFormat): Array<[[number, number], [number, number]]> {
   // Group winners meet runners-up; the two teams from one group are placed in opposite halves of the
   // bracket, so they can only meet again in the final.
+  if (format === 'mini8')
+    return [
+      [
+        [0, 0],
+        [1, 1],
+      ],
+      [
+        [1, 0],
+        [0, 1],
+      ],
+    ];
   if (format === 'short16')
     return [
       [

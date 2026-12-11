@@ -486,7 +486,7 @@ describe('2026/27 details: countdown, walls, indirect signal', () => {
     liveBall(m, 0, m.pitch.width / 2 - 0.5, 0, 8, 1);
     run(m, 3, null, () => m.phase === 'restart');
     run(m, 10, emptyInput()); // early in the match, 0–0, the player hesitates for 10 s
-    expect(banners).toContain('TAKE THE THROW-IN');
+    expect(banners).toContain('BATTI LA RIMESSA');
     expect(m.countdown).toBeNull();
     expect(m.restart?.team).toBe(0);
   });

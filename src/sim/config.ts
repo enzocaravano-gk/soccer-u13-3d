@@ -14,7 +14,7 @@
  */
 export type TeamId = 0 | 1;
 export type Role = 'GK' | 'DEF' | 'MID' | 'FWD';
-export type MatchFormat = '3v3' | '5v5' | '11v11';
+export type MatchFormat = '3v3' | '5v5' | '9v9' | '11v11';
 export type Difficulty = 'beginner' | 'easy' | 'medium' | 'hard';
 export type GameMode = 'match' | 'practice' | 'penalties';
 
@@ -62,6 +62,22 @@ export const PITCHES: Record<MatchFormat, PitchConfig> = {
     goalAreaWidth: 12,
     centerCircleRadius: 7,
     penaltySpot: 9.5,
+    cornerArcRadius: 1,
+    postRadius: 0.06,
+  },
+  '9v9': {
+    // Youth 9-a-side (under-13): a pitch about two thirds the size of a full one, with smaller goals.
+    length: 72,
+    width: 48,
+    goalWidth: 6.0,
+    goalHeight: 2.1,
+    goalDepth: 1.8,
+    penaltyAreaDepth: 13,
+    penaltyAreaWidth: 28,
+    goalAreaDepth: 4.5,
+    goalAreaWidth: 13,
+    centerCircleRadius: 7.5,
+    penaltySpot: 9,
     cornerArcRadius: 1,
     postRadius: 0.06,
   },
@@ -245,6 +261,36 @@ export const FORMATIONS: Record<MatchFormat, Formation[]> = {
       ],
     },
   ],
+  '9v9': [
+    {
+      name: '3-3-2',
+      slots: [
+        { role: 'GK', fx: -0.95, fz: 0 },
+        { role: 'DEF', fx: -0.64, fz: -0.55 },
+        { role: 'DEF', fx: -0.7, fz: 0 },
+        { role: 'DEF', fx: -0.64, fz: 0.55 },
+        { role: 'MID', fx: -0.32, fz: -0.6 },
+        { role: 'MID', fx: -0.38, fz: 0 },
+        { role: 'MID', fx: -0.32, fz: 0.6 },
+        { role: 'FWD', fx: 0.12, fz: -0.25 },
+        { role: 'FWD', fx: 0.12, fz: 0.25 },
+      ],
+    },
+    {
+      name: '3-2-3',
+      slots: [
+        { role: 'GK', fx: -0.95, fz: 0 },
+        { role: 'DEF', fx: -0.64, fz: -0.55 },
+        { role: 'DEF', fx: -0.7, fz: 0 },
+        { role: 'DEF', fx: -0.64, fz: 0.55 },
+        { role: 'MID', fx: -0.36, fz: -0.28 },
+        { role: 'MID', fx: -0.36, fz: 0.28 },
+        { role: 'FWD', fx: 0.08, fz: -0.6 },
+        { role: 'FWD', fx: 0.15, fz: 0 },
+        { role: 'FWD', fx: 0.08, fz: 0.6 },
+      ],
+    },
+  ],
   '11v11': [
     {
       name: '4-3-3',
@@ -281,7 +327,13 @@ export const FORMATIONS: Record<MatchFormat, Formation[]> = {
   ],
 };
 
-export const PLAYERS_PER_TEAM: Record<MatchFormat, number> = { '3v3': 3, '5v5': 5, '11v11': 11 };
+/**
+ * Periods per match for each format: youth 9-a-side is played in four quarters, the other formats in
+ * one continuous period. With periods, the *minutes* setting is the length of one period.
+ */
+export const PERIODS: Record<MatchFormat, number> = { '3v3': 1, '5v5': 1, '9v9': 4, '11v11': 1 };
+
+export const PLAYERS_PER_TEAM: Record<MatchFormat, number> = { '3v3': 3, '5v5': 5, '9v9': 9, '11v11': 11 };
 
 /**
  * AI profile. Difficulty changes perception, decision quality and execution accuracy —

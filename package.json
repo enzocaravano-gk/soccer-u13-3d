@@ -2,16 +2,16 @@
   "name": "open-clutch-xi",
   "private": true,
   "version": "0.1.1",
-  "description": "Open Clutch XI: a free, open-source 3D football game for the browser, played against the computer. Built with Three.js and TypeScript.",
+  "description": "SOCCER U13: gioco di calcio a 9 in 3D per il browser, basato su Open Clutch XI. Three.js e TypeScript.",
   "license": "EPL-2.0",
   "author": "Christopher Guindon",
-  "homepage": "https://github.com/chrisguindon/open-clutch-xi#readme",
+  "homepage": "https://github.com/enzocaravano-gk/soccer-u13-3d#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/chrisguindon/open-clutch-xi"
+    "url": "https://github.com/enzocaravano-gk/soccer-u13-3d"
   },
   "bugs": {
-    "url": "https://github.com/chrisguindon/open-clutch-xi/issues"
+    "url": "https://github.com/enzocaravano-gk/soccer-u13-3d/issues"
   },
   "type": "module",
   "scripts": {

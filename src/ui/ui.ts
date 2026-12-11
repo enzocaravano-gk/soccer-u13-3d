@@ -19,7 +19,9 @@ import { cupFinishedHtml, cupHubHtml, cupSetupHtml, fixtureLabel } from './cupSc
 import { MAX_IMPORT_BYTES, applySaveFile, exportSaveData, readSaveFile, resetAllData, resetProgress, type SaveFile } from '../game/saveData';
 import { download, stamp } from '../game/diagnostics';
 import { TeamIdentity } from '../sim/teams';
-import { NATIONS, REGIONS, nationByCode } from '../sim/nations';
+import { nationByCode } from '../sim/nations';
+import { CLUBS, CLUB_REGIONS, clubByCode } from '../sim/clubs';
+import { DIFFICULTY_LABEL, FORMAT_LABEL, lengthLabel, matchFormatLabel } from './labels';
 import { resolveKits } from '../render/matchView';
 import { Difficulty, GameMode, MatchFormat } from '../sim/config';
 import { Match, TeamStats } from '../sim/match';
@@ -111,15 +113,16 @@ const el = <T extends HTMLElement = HTMLElement>(html: string): T => {
 };
 
 const DIFF_DESC: Record<Difficulty, string> = {
-  beginner: 'New to football games? Relaxed opponents and lots of space to learn.',
-  easy: 'Forgiving opponents who give you time on the ball.',
-  medium: 'Balanced, competitive football.',
-  hard: 'Smart pressing, tight marking and clinical finishing.',
+  beginner: 'Prima volta con un gioco di calcio? Avversari tranquilli e tanto spazio per imparare.',
+  easy: 'Avversari che ti lasciano tempo con la palla.',
+  medium: 'Partite equilibrate e combattute.',
+  hard: 'Pressing, marcature strette e tiri precisi.',
 };
 const FORMAT_DESC: Record<MatchFormat, string> = {
-  '3v3': 'Fast arcade action on a compact pitch. Goals galore. Arcade rules: no offside or cards.',
-  '5v5': 'The sweet spot: tactics, space and pace. Arcade rules: no offside or cards.',
-  '11v11': 'Full-size pitch, full teams, Standard rules: offside, cards and assistant referees.',
+  '3v3': 'Azione veloce su un campo piccolo, tanti gol. Regole semplificate: niente fuorigioco né cartellini.',
+  '5v5': 'Tattica, spazio e velocità. Regole semplificate: niente fuorigioco né cartellini.',
+  '9v9': 'Il calcio a 9 delle giovanili: campo ridotto, porte piccole, 4 tempi. Regole semplificate: niente fuorigioco né cartellini.',
+  '11v11': 'Campo regolamentare e squadre complete, regole standard: fuorigioco, cartellini e assistenti.',
 };
 
 /** DOM-based user interface. Kept framework-free: the UI is small and this keeps the bundle lean. */
@@ -161,12 +164,12 @@ export class UI {
       </div>
       <div class="pens" data-r="pens" hidden></div>
       <div class="player-card" data-r="card"><div class="prole" data-r="prole"></div><div class="pname" data-r="pname"></div><div class="stamina"><div data-r="stam"></div></div></div>
-      <div class="power" data-r="power" hidden><div class="label" data-r="plabel">Power</div><div class="bar"><div data-r="pbar"></div></div></div>
+      <div class="power" data-r="power" hidden><div class="label" data-r="plabel">Potenza</div><div class="bar"><div data-r="pbar"></div></div></div>
       <div class="minimap" data-r="mini"><canvas width="200" height="128"></canvas></div>
       <div class="hud-hint" data-r="hint" hidden></div>
       <div class="letterbox" data-r="letterbox"><i></i><i></i></div>
       <div class="replay-tag" data-r="replay" hidden>REPLAY</div>
-      <div class="replay-skip" data-r="skip" hidden>Press any action to skip</div>
+      <div class="replay-skip" data-r="skip" hidden>Premi un tasto per saltare</div>
       <div class="fps" data-r="fps" hidden></div>
     </div>`);
     this.hudEl.querySelectorAll<HTMLElement>('[data-r]').forEach((n) => {
@@ -238,7 +241,7 @@ export class UI {
       el(`<div class="screen loading">
       ${logoHtml(false)}
       <div class="progress"><div data-r="bar"></div></div>
-      <div class="status" data-r="status">Warming up…</div>
+      <div class="status" data-r="status">Riscaldamento…</div>
     </div>`),
     );
     this.setScreen('loading');
@@ -254,8 +257,8 @@ export class UI {
     this.mount(
       'error',
       el(`<div class="screen dim"><div class="panel error-box">
-      <h2>Can't start the game</h2><p>${escapeHtml(message)}</p>
-      <p style="color:var(--muted)">${escapeHtml(BRAND.name)} needs a browser with WebGL2 (recent Chrome, Edge, Firefox or Safari) and hardware acceleration enabled.</p>
+      <h2>Impossibile avviare il gioco</h2><p>${escapeHtml(message)}</p>
+      <p style="color:var(--muted)">${escapeHtml(BRAND.name)} ha bisogno di un browser con WebGL2 (Chrome, Edge, Firefox o Safari recenti) e accelerazione hardware attiva.</p>
     </div></div>`),
     );
     this.setScreen('error');
@@ -271,8 +274,8 @@ export class UI {
     const home = teamOf(s.homeTeam),
       away = teamOf(s.awayTeam);
     const offer = s.offerNewControls
-      ? `<div class="notice">New, simpler keyboard controls: <b>Space</b> pass · <b>J</b> shoot · <b>K</b> through · <b>L</b> lob.
-      <button class="btn small" data-action="newControls">Use new controls</button><button class="btn small ghost" data-action="keepControls">Keep mine</button></div>`
+      ? `<div class="notice">Nuovi comandi da tastiera, più semplici: <b>Spazio</b> passaggio · <b>J</b> tiro · <b>K</b> filtrante · <b>L</b> pallonetto.
+      <button class="btn small" data-action="newControls">Usa i nuovi comandi</button><button class="btn small ghost" data-action="keepControls">Tieni i miei</button></div>`
       : '';
     this.mount(
       'menu',
@@ -280,30 +283,30 @@ export class UI {
       ${logoHtml(true)}
       ${offer}
       <div class="match-card">
-        <button class="team-pick" data-action="setup" data-side="home" title="Choose your team">${flagImg(home)}<span class="tname">${escapeHtml(home.name)}</span><span class="tside">You</span></button>
+        <button class="team-pick" data-action="setup" data-side="home" title="Scegli la tua squadra">${flagImg(home)}<span class="tname">${escapeHtml(home.name)}</span><span class="tside">Tu</span></button>
         <div class="vs">VS</div>
-        <button class="team-pick" data-action="setup" data-side="away" title="Choose the opponent">${flagImg(away)}<span class="tname">${escapeHtml(away.name)}</span><span class="tside">Computer</span></button>
+        <button class="team-pick" data-action="setup" data-side="away" title="Scegli l'avversario">${flagImg(away)}<span class="tname">${escapeHtml(away.name)}</span><span class="tside">Computer</span></button>
       </div>
       <nav class="menu-nav">
-        <button class="btn primary big" data-action="play">Kick Off<small>${s.format} · ${cap(s.difficulty)} · ${s.minutes} min</small></button>
+        <button class="btn primary big" data-action="play">Amichevole<small>${matchFormatLabel(s.format, s.minutes)} · ${DIFFICULTY_LABEL[s.difficulty]}</small></button>
         ${this.cupMenuButton()}
         <div class="menu-row">
-          <button class="btn" data-action="setup">Teams &amp; options</button>
-          <button class="btn" data-action="penalties">Penalty shootout</button>
+          <button class="btn" data-action="setup">Squadre e opzioni</button>
+          <button class="btn" data-action="penalties">Rigori</button>
         </div>
         <div class="menu-row">
-          <button class="btn" data-action="practice">Practice</button>
+          <button class="btn" data-action="practice">Allenamento</button>
           <button class="btn" data-action="tutorial">Tutorial</button>
-          <button class="btn" data-action="records">Records</button>
+          <button class="btn" data-action="records">Statistiche</button>
         </div>
         <div class="menu-row">
-          <button class="btn" data-action="howto">How to play</button>
-          <button class="btn" data-action="settings">Settings</button>
-          <button class="btn" data-action="about">About</button>
+          <button class="btn" data-action="howto">Come si gioca</button>
+          <button class="btn" data-action="settings">Impostazioni</button>
+          <button class="btn" data-action="about">Info</button>
         </div>
       </nav>
-      <div class="footer"><span class="pill">${pad ? 'Controller: ' + escapeHtml(pad.slice(0, 40)) : 'Keyboard · controller · touch'}</span><span class="spacer"></span>
-        <span class="byline">${escapeHtml(BRAND.name)} — by <a href="${BRAND.maintainerUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(BRAND.maintainer)}</a>${sourceLink(' · ')}</span></div>
+      <div class="footer"><span class="pill">${pad ? 'Controller: ' + escapeHtml(pad.slice(0, 40)) : 'Tastiera · controller · touch'}</span><span class="spacer"></span>
+        <span class="byline">${escapeHtml(BRAND.name)} — basato su <a href="${BRAND.basedOn.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(BRAND.basedOn.name)}</a>${sourceLink(' · ')}</span></div>
     </div>`),
     );
     this.hide();
@@ -311,10 +314,10 @@ export class UI {
   }
 
   private teamSide: 'home' | 'away' = 'home';
-  private teamRegion = 'All';
+  private teamRegion = 'Tutte';
   private teamQuery = '';
 
-  /** Team selection: large flags, search, regional filter, kit previews (with automatic away kits). */
+  /** Team selection: large crests, search, area filter, kit previews (with automatic away kits). */
   private showSetup(side?: 'home' | 'away'): void {
     if (side) this.teamSide = side;
     const s = this.host.settings;
@@ -325,67 +328,58 @@ export class UI {
       `<div class="seg">${values.map(([v, l]) => `<button class="btn ${v === cur ? 'on' : ''}" data-action="opt" data-key="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
     const sideCard = (t: TeamIdentity, k: ReturnType<typeof resolveKits>[0], sd: 'home' | 'away', label: string) => `
       <button class="side-card ${this.teamSide === sd ? 'active' : ''}" data-action="teamSide" data-side="${sd}">
-        ${flagImg(t, 'big')}<div class="side-info"><span class="tside">${label}</span><span class="tname">${escapeHtml(t.name)}</span><span class="tcode">${t.short}${sd === 'away' && k.shirt !== t.primary ? ' · away kit' : ''}</span></div>${kitSvg(k)}
+        ${flagImg(t, 'big')}<div class="side-info"><span class="tside">${label}</span><span class="tname">${escapeHtml(t.name)}</span><span class="tcode">${t.short}${sd === 'away' && k.shirt !== t.primary ? ' · maglia da trasferta' : ''}</span></div>${kitSvg(k)}
       </button>`;
     this.mount(
       'setup',
       el(`<div class="screen dim setup"><div class="panel team-select">
-      <div class="ts-head"><h2>Choose teams</h2><div class="ts-sides">
-        ${sideCard(home, hk, 'home', 'You')}<div class="vs">VS</div>${sideCard(away, ak, 'away', 'Computer')}
+      <div class="ts-head"><h2>Scegli le squadre</h2><div class="ts-sides">
+        ${sideCard(home, hk, 'home', 'Tu')}<div class="vs">VS</div>${sideCard(away, ak, 'away', 'Computer')}
       </div></div>
       <div class="ts-tools">
-        <span class="ts-picking">Picking: <b>${this.teamSide === 'home' ? 'your team' : 'the opponent'}</b></span>
-        <input class="ts-search interactive" type="search" placeholder="Search countries…" value="${escapeHtml(this.teamQuery)}" aria-label="Search countries">
-        <div class="seg ts-regions">${['All', ...REGIONS].map((r) => `<button class="btn ${r === this.teamRegion ? 'on' : ''}" data-action="region" data-v="${r}">${r === 'North & Central America' ? 'N & C America' : r}</button>`).join('')}</div>
-        <button class="btn" data-action="randomTeam" title="Random team">Random</button>
+        <span class="ts-picking">Stai scegliendo: <b>${this.teamSide === 'home' ? 'la tua squadra' : "l'avversario"}</b></span>
+        <input class="ts-search interactive" type="search" placeholder="Cerca squadre…" value="${escapeHtml(this.teamQuery)}" aria-label="Cerca squadre">
+        <div class="seg ts-regions">${['Tutte', ...CLUB_REGIONS].map((r) => `<button class="btn ${r === this.teamRegion ? 'on' : ''}" data-action="region" data-v="${r}">${r}</button>`).join('')}</div>
+        <button class="btn" data-action="randomTeam" title="Squadra a caso">A caso</button>
       </div>
-      <div class="ts-grid" role="listbox" aria-label="National teams">${this.teamGrid()}</div>
+      <div class="ts-grid" role="listbox" aria-label="Squadre">${this.teamGrid()}</div>
       <div class="ts-options">
-        <div class="option-row"><label>Difficulty</label><div>${seg(
+        <div class="option-row"><label>Difficoltà</label><div>${seg(
           'difficulty',
-          [
-            ['beginner', 'Beginner'],
-            ['easy', 'Easy'],
-            ['medium', 'Medium'],
-            ['hard', 'Hard'],
-          ],
+          (Object.keys(DIFFICULTY_LABEL) as Difficulty[]).map((d) => [d, DIFFICULTY_LABEL[d]]),
           s.difficulty,
         )}<div class="desc">${DIFF_DESC[s.difficulty]}</div></div></div>
-        <div class="option-row"><label>Players</label><div>${seg(
+        <div class="option-row"><label>Giocatori</label><div>${seg(
           'format',
           [
-            ['3v3', '3 v 3'],
-            ['5v5', '5 v 5'],
-            ['11v11', '11 v 11'],
+            ['9v9', 'Calcio a 9'],
+            ['3v3', '3 contro 3'],
+            ['5v5', '5 contro 5'],
+            ['11v11', '11 contro 11'],
           ],
           s.format,
         )}<div class="desc">${FORMAT_DESC[s.format]}</div></div></div>
-        <div class="option-row"><label>Teams</label><div>${seg(
+        <div class="option-row"><label>Squadre</label><div>${seg(
           'squad',
           (Object.keys(SQUAD_LABELS) as SquadMix[]).map((k) => [k, SQUAD_LABELS[k]]),
           s.squad,
-        )}<div class="desc">Women, men, or both in every team. Everyone has the same abilities: how a player looks never changes how they play.</div></div></div>
-        <div class="option-row"><label>Length</label><div>${seg(
+        )}<div class="desc">Ragazze, ragazzi o squadre miste. Tutti hanno le stesse abilità: l'aspetto non cambia mai come si gioca.</div></div></div>
+        <div class="option-row"><label>Durata</label><div>${seg(
           'minutes',
-          [
-            ['2', '2 min'],
-            ['4', '4 min'],
-            ['6', '6 min'],
-            ['8', '8 min'],
-          ],
+          ['2', '3', '4', '6', '8'].map((m) => [m, lengthLabel(s.format, Number(m))]),
           String(s.minutes),
         )}</div></div>
-        <div class="option-row"><label>Kick-off</label><div>${seg(
+        <div class="option-row"><label>Orario</label><div>${seg(
           'timeOfDay',
           [
-            ['night', 'Night'],
-            ['dusk', 'Dusk'],
-            ['day', 'Day'],
+            ['night', 'Sera'],
+            ['dusk', 'Tramonto'],
+            ['day', 'Giorno'],
           ],
           s.timeOfDay,
         )}</div></div>
       </div>
-      <div class="row end" style="margin-top:14px"><button class="btn" data-action="back">Back</button><button class="btn" data-action="penalties">Penalties</button><button class="btn primary" data-action="play">Kick Off</button></div>
+      <div class="row end" style="margin-top:14px"><button class="btn" data-action="back">Indietro</button><button class="btn" data-action="penalties">Rigori</button><button class="btn primary" data-action="play">Calcio d'inizio</button></div>
     </div></div>`),
     );
     const input = this.screens.get('setup')!.querySelector<HTMLInputElement>('.ts-search')!;
@@ -400,10 +394,10 @@ export class UI {
   private teamGrid(): string {
     const s = this.host.settings;
     const q = this.teamQuery.trim().toLowerCase();
-    const list = NATIONS.filter(
-      (n) => (this.teamRegion === 'All' || n.region === this.teamRegion) && (!q || n.name.toLowerCase().includes(q) || n.short.toLowerCase().includes(q)),
+    const list = CLUBS.filter(
+      (n) => (this.teamRegion === 'Tutte' || n.region === this.teamRegion) && (!q || n.name.toLowerCase().includes(q) || n.short.toLowerCase().includes(q)),
     );
-    if (!list.length) return '<div class="ts-empty">No countries match.</div>';
+    if (!list.length) return '<div class="ts-empty">Nessuna squadra trovata.</div>';
     const picked = this.teamSide === 'home' ? s.homeTeam : s.awayTeam;
     return list
       .map(
@@ -421,32 +415,28 @@ export class UI {
     // A creator portrait appears only when the hosting site provides one (site-config.json); the game
     // itself shows the creator's initials.
     const portrait = this.host.siteConfig.creatorPortrait;
-    const initials = BRAND.maintainer
-      .split(/\s+/)
-      .map((w) => w[0])
-      .join('')
-      .slice(0, 3);
+    const initials = BRAND.logoLines[1];
     const picture = portrait
       ? `<img src="${escapeHtml(base + portrait.src)}" alt="${escapeHtml(portrait.alt)}">`
       : `<div class="portrait-fallback" role="img" aria-label="${escapeHtml(BRAND.maintainer)}">${escapeHtml(initials)}</div>`;
     this.mount(
       'about',
       el(`<div class="screen dim about"><div class="panel about-panel">
-      <h2>About ${escapeHtml(BRAND.name)}</h2>
+      <h2>Info su ${escapeHtml(BRAND.name)}</h2>
       <div class="about-grid">
         <div class="portrait">${picture}</div>
         <div>
-          <p>${escapeHtml(BRAND.name)} started as a weekend experiment in AI-assisted software development: my nephews were visiting, they love football games, so we set out to build our own — in the browser, free for anyone to play. The name grew from one of my nephews\u2019 ideas: <em>open</em> for open source, <em>clutch</em> for the big moments, and <em>XI</em> for football\u2019s starting eleven.</p>
-          <p>Most of its code was written with AI assistance and reviewed by a person, so you may well find bugs or odd choices: they're an invitation to explore, report and improve.</p>
-          <p class="byline-big">Created by <a href="${escapeHtml(BRAND.maintainerUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(BRAND.maintainer)}</a>${sourceLink(' · ')}</p>
+          <p>${escapeHtml(BRAND.name)} è un gioco di calcio a 9 per le giovanili: guidi la tua squadra under 13 in un torneo a gironi, con semifinali e finale. Si gioca nel browser, gratis, senza account.</p>
+          <p>È basato su <a href="${escapeHtml(BRAND.basedOn.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(BRAND.basedOn.name)}</a> di ${escapeHtml(BRAND.basedOn.author)}, un gioco di calcio 3D open source, adattato al calcio a 9, ai 4 tempi e al torneo U13. Gran parte del codice è scritto con l'aiuto dell'intelligenza artificiale: se trovi un errore, segnalalo.</p>
+          <p class="byline-big">A cura di <a href="${escapeHtml(BRAND.maintainerUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(BRAND.maintainer)}</a>${sourceLink(' · ')}</p>
         </div>
       </div>
-      <details class="credits"><summary>Credits &amp; licences</summary>
-        <p>3D characters &amp; animations: Quaternius (CC0). Turf textures: ambientCG (CC0). Crowd and match sounds: Freesound contributors (CC0). Flags: flag-icons (MIT). Font: Inter (SIL OFL). Engine: three.js (MIT). Teams, kits, names and sponsors are generic or fictional — no official crests, kits or player likenesses.</p>
-        <p>${escapeHtml(BRAND.name)} is open source under the <a href="https://www.eclipse.org/legal/epl-2.0/" target="_blank" rel="noopener noreferrer">Eclipse Public License 2.0</a> — a personal project, not affiliated with the Eclipse Foundation. <a href="${base}NOTICE.txt" target="_blank" rel="noopener">Licences and notices</a>. ${typeof __REPO_URL__ === 'string' && __REPO_URL__ ? `<a href="${__REPO_URL__}" target="_blank" rel="noopener noreferrer">Source code on GitHub</a> — contributions welcome.` : ''}${portrait?.note ? ` ${escapeHtml(portrait.note)}` : ''}</p>
-        <p class="version">Version ${typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev'}</p>
+      <details class="credits"><summary>Crediti e licenze</summary>
+        <p>Gioco originale: ${escapeHtml(BRAND.basedOn.name)} di ${escapeHtml(BRAND.basedOn.author)} (EPL-2.0). Personaggi e animazioni 3D: Quaternius (CC0). Erba: ambientCG (CC0). Suoni del pubblico e della partita: autori di Freesound (CC0). Bandiere: flag-icons (MIT). Carattere: Inter (SIL OFL). Motore: three.js (MIT). Squadre, maglie, stemmi, nomi e sponsor sono inventati: nessuno stemma, maglia o giocatore reale.</p>
+        <p>${escapeHtml(BRAND.name)} è open source con licenza <a href="https://www.eclipse.org/legal/epl-2.0/" target="_blank" rel="noopener noreferrer">Eclipse Public License 2.0</a>. Non è collegato alla Eclipse Foundation né all'autore del gioco originale. <a href="${base}NOTICE.txt" target="_blank" rel="noopener">Licenze e avvisi</a>. ${typeof __REPO_URL__ === 'string' && __REPO_URL__ ? `<a href="${__REPO_URL__}" target="_blank" rel="noopener noreferrer">Codice sorgente su GitHub</a>.` : ''}${portrait?.note ? ` ${escapeHtml(portrait.note)}` : ''}</p>
+        <p class="version">Versione ${typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev'}</p>
       </details>
-      <div class="row end" style="margin-top:16px"><button class="btn primary" data-action="back">Back</button></div>
+      <div class="row end" style="margin-top:16px"><button class="btn primary" data-action="back">Indietro</button></div>
     </div></div>`),
     );
     // A portrait that fails to load falls back to the initials. (Listener, not an inline onerror
@@ -477,70 +467,70 @@ export class UI {
       body =
         seg(
           'camera',
-          'Camera',
+          'Telecamera',
           [
-            ['broadcast', 'Broadcast'],
-            ['dynamic', 'Dynamic'],
-            ['tactical', 'Tactical'],
+            ['broadcast', 'TV'],
+            ['dynamic', 'Dinamica'],
+            ['tactical', 'Tattica'],
           ],
-          'Press C in a match to cycle cameras.',
+          'In partita premi C per cambiare telecamera.',
         ) +
-        toggle('autoSwitch', 'Assisted player switching', 'Automatically switch to the best-placed defender.') +
+        toggle('autoSwitch', 'Cambio giocatore assistito', 'Passa da solo al difensore meglio piazzato.') +
         seg(
           'replays',
-          'Goal replays',
+          'Replay dei gol',
           [
-            ['off', 'Off'],
-            ['best', 'Best goals'],
-            ['all', 'All goals'],
+            ['off', 'No'],
+            ['best', 'I più belli'],
+            ['all', 'Tutti'],
           ],
-          'Replays can always be skipped with any button.',
+          'I replay si saltano sempre con un tasto qualsiasi.',
         ) +
-        toggle('minimap', 'Show minimap') +
-        toggle('vibration', 'Controller vibration') +
-        toggle('reduceMotion', 'Reduce motion', 'Disables camera shake and FOV kicks.') +
+        toggle('minimap', 'Mostra minimappa') +
+        toggle('vibration', 'Vibrazione controller') +
+        toggle('reduceMotion', 'Riduci movimento', 'Toglie le scosse e gli zoom della telecamera.') +
         seg(
           'touchControls',
-          'Touch controls',
+          'Comandi touch',
           [
             ['auto', 'Auto'],
-            ['on', 'On'],
-            ['off', 'Off'],
+            ['on', 'Sì'],
+            ['off', 'No'],
           ],
-          'On-screen joystick and buttons. Auto shows them on touch screens.',
+          'Joystick e pulsanti sullo schermo. Auto li mostra sugli schermi touch.',
         );
     } else if (tab === 'graphics') {
       const auto = s.graphicsMode === 'auto';
       const gfx: Array<[string, string]> = [
         ['auto', 'Auto'],
-        ['low', 'Low'],
-        ['medium', 'Medium'],
-        ['high', 'High'],
+        ['low', 'Bassa'],
+        ['medium', 'Media'],
+        ['high', 'Alta'],
         ['ultra', 'Ultra'],
       ];
       const status = this.host.graphicsStatus?.() ?? '';
       body =
-        `<div class="setting"><div>Graphics quality<span class="hint">${auto ? 'Recommended. The game measures your device and keeps adjusting resolution, effects and frame rate to stay smooth.' : 'A fixed preset. Ultra adds ambient occlusion and higher resolution shadows.'}${status ? `<br><span class="gfx-status">${escapeHtml(status)}</span>` : ''}</span></div><div class="seg">${gfx.map(([v, l]) => `<button class="btn ${(auto ? v === 'auto' : v === s.quality) ? 'on' : ''}" data-action="set" data-key="graphics" data-v="${v}">${l}</button>`).join('')}</div></div>` +
+        `<div class="setting"><div>Qualità grafica<span class="hint">${auto ? 'Consigliata. Il gioco misura il dispositivo e regola risoluzione, effetti e fotogrammi per restare fluido.' : 'Un livello fisso. Ultra aggiunge occlusione ambientale e ombre più definite.'}${status ? `<br><span class="gfx-status">${escapeHtml(status)}</span>` : ''}</span></div><div class="seg">${gfx.map(([v, l]) => `<button class="btn ${(auto ? v === 'auto' : v === s.quality) ? 'on' : ''}" data-action="set" data-key="graphics" data-v="${v}">${l}</button>`).join('')}</div></div>` +
         seg(
           'frameRate',
-          'Frame rate',
+          'Fotogrammi al secondo',
           [
             ['auto', 'Auto'],
             ['display', 'Max'],
             ['balanced', '60'],
             ['saver', '30'],
           ],
-          "Auto: up to ~165 fps, evenly paced (144 on a 144 Hz screen, 120 on 240 Hz), lowered only if your device can't keep up (never below 30). Max renders every display refresh (most fluid, most power). 60 / 30 save power.",
+          'Auto: fino a circa 165 fps, abbassati solo se il dispositivo non ce la fa (mai sotto 30). Max: il più fluido, consuma di più. 60 / 30 risparmiano batteria.',
         ) +
-        toggle('dynamicResolution', 'Dynamic resolution', 'Render at a slightly lower resolution when needed to hold the frame rate.') +
-        (auto ? '' : toggle('adaptiveQuality', 'Adaptive quality', 'Step below your preset if the frame rate stays low even at reduced resolution.')) +
-        seg('timeOfDay', 'Time of day', [
-          ['night', 'Night'],
-          ['dusk', 'Dusk'],
-          ['day', 'Day'],
+        toggle('dynamicResolution', 'Risoluzione dinamica', "Abbassa un po' la risoluzione quando serve per restare fluido.") +
+        (auto ? '' : toggle('adaptiveQuality', 'Qualità adattiva', 'Scende sotto il livello scelto se il gioco resta lento anche a risoluzione ridotta.')) +
+        seg('timeOfDay', 'Orario della partita', [
+          ['night', 'Sera'],
+          ['dusk', 'Tramonto'],
+          ['day', 'Giorno'],
         ]);
     } else if (tab === 'audio') {
-      body = range('masterVolume', 'Master volume') + range('sfxVolume', 'Effects') + range('crowdVolume', 'Crowd');
+      body = range('masterVolume', 'Volume generale') + range('sfxVolume', 'Effetti') + range('crowdVolume', 'Pubblico');
     } else if (tab === 'data') {
       body = this.savedDataTab();
     } else {
@@ -550,76 +540,78 @@ export class UI {
       const removable = (a: KeyAction) => kb[a].length > 1;
       const padName = this.host.gamepadName();
       const schemes: Array<[ControlScheme, string]> = [
-        ['keyboard', 'Keyboard'],
-        ['keyboardMouse', 'Keyboard &amp; mouse'],
+        ['keyboard', 'Tastiera'],
+        ['keyboardMouse', 'Tastiera e mouse'],
         ['controller', 'Controller'],
       ];
       if (s.controlScheme === 'touch' || TOUCH_CAPABLE()) schemes.push(['touch', 'Touch']);
       const keyRows = (Object.keys(KEY_ACTION_LABELS) as KeyAction[])
         .map(
           (a) =>
-            `<div class="setting key-row"><div>${KEY_ACTION_LABELS[a]}${KEY_ACTION_HELP[a] ? `<span class="hint">${KEY_ACTION_HELP[a]}</span>` : ''}</div><div class="keys">${kb[a].map((c, i) => `<span class="kbd${removable(a) ? ' removable' : ''}" ${removable(a) ? `data-action="unbind" data-key="${a}" data-i="${i}" title="Remove this binding"` : ''}>${keyLabel(c)}</span>`).join('') || '<span class="kbd empty">—</span>'}<button class="btn" style="padding:4px 10px" data-action="rebind" data-key="${a}" title="Replace the main binding">Change</button>${kb[a].length < 2 ? `<button class="btn" style="padding:4px 8px" data-action="rebindAlt" data-key="${a}" title="Add an alternative">+</button>` : ''}</div></div>`,
+            `<div class="setting key-row"><div>${KEY_ACTION_LABELS[a]}${KEY_ACTION_HELP[a] ? `<span class="hint">${KEY_ACTION_HELP[a]}</span>` : ''}</div><div class="keys">${kb[a].map((c, i) => `<span class="kbd${removable(a) ? ' removable' : ''}" ${removable(a) ? `data-action="unbind" data-key="${a}" data-i="${i}" title="Togli questo tasto"` : ''}>${keyLabel(c)}</span>`).join('') || '<span class="kbd empty">—</span>'}<button class="btn" style="padding:4px 10px" data-action="rebind" data-key="${a}" title="Cambia il tasto principale">Cambia</button>${kb[a].length < 2 ? `<button class="btn" style="padding:4px 8px" data-action="rebindAlt" data-key="${a}" title="Aggiungi un'alternativa">+</button>` : ''}</div></div>`,
         )
         .join('');
       const padRows = (Object.keys(PAD_ACTION_LABELS) as PadAction[])
         .map(
           (a) =>
-            `<div class="setting key-row"><div>${PAD_ACTION_LABELS[a]}</div><div class="keys">${s.padBindings[a].map((i) => `<span class="kbd">${padLabel(i)}</span>`).join('') || '<span class="kbd empty">—</span>'}<button class="btn" style="padding:4px 10px" data-action="rebindPad" data-key="${a}" ${padName ? '' : 'disabled title="Connect a controller first"'}>Change</button></div></div>`,
+            `<div class="setting key-row"><div>${PAD_ACTION_LABELS[a]}</div><div class="keys">${s.padBindings[a].map((i) => `<span class="kbd">${padLabel(i)}</span>`).join('') || '<span class="kbd empty">—</span>'}<button class="btn" style="padding:4px 10px" data-action="rebindPad" data-key="${a}" ${padName ? '' : 'disabled title="Collega prima un controller"'}>Cambia</button></div></div>`,
         )
         .join('');
       body =
-        `<div class="setting"><div>How you play<span class="hint">Picks the layout shown in hints and edited below. Every device keeps working whichever you choose.</span></div><div class="seg">${schemes.map(([v, l]) => `<button class="btn ${scheme === v ? 'on' : ''}" data-action="set" data-key="controlScheme" data-v="${v}">${l}</button>`).join('')}</div></div>` +
+        `<div class="setting"><div>Come giochi<span class="hint">Sceglie i comandi mostrati nei suggerimenti e modificabili qui sotto. Tutti i dispositivi continuano a funzionare.</span></div><div class="seg">${schemes.map(([v, l]) => `<button class="btn ${scheme === v ? 'on' : ''}" data-action="set" data-key="controlScheme" data-v="${v}">${l}</button>`).join('')}</div></div>` +
         seg(
           'controls',
-          'Control style',
+          'Stile dei comandi',
           [
-            ['simple', 'Simple'],
-            ['advanced', 'Advanced'],
+            ['simple', 'Semplice'],
+            ['advanced', 'Avanzato'],
           ],
-          'Simple: passes and shots go the instant you press, with assisted power. Advanced: hold to charge shots (and passes, if Passing is set to Charged).',
+          'Semplice: passaggi e tiri partono appena premi, con potenza assistita. Avanzato: tieni premuto per caricare il tiro (e il passaggio, se Passaggio è su Caricato).',
         ) +
         (s.controls === 'advanced'
           ? seg(
               'passControl',
-              'Passing',
+              'Passaggio',
               [
-                ['responsive', 'On press'],
-                ['charged', 'Charged'],
+                ['responsive', 'Alla pressione'],
+                ['charged', 'Caricato'],
               ],
-              'Charged: release to pass, hold longer for a firmer ball.',
+              'Caricato: rilascia per passare, tieni di più per un passaggio più forte.',
             )
           : '');
       if (scheme === 'controller') {
         body +=
-          `<h3 class="keys-head">Controller buttons</h3>` +
+          `<h3 class="keys-head">Pulsanti del controller</h3>` +
           (padName
-            ? `<p class="pad-note">Connected: ${escapeHtml(padName)}. Movement: left stick or D-pad. Menu pauses, View changes camera.</p>`
-            : '<p class="pad-note">Have a controller? Connect it to play — press any button on it once it is plugged in or paired.</p>') +
-          `<div class="keys-table">${padRows}</div><div class="row end" style="margin-top:12px"><button class="btn" data-action="resetPad">Reset controller buttons</button></div>`;
+            ? `<p class="pad-note">Collegato: ${escapeHtml(padName)}. Movimento: levetta sinistra o croce. Menu mette in pausa, Visualizza cambia telecamera.</p>`
+            : '<p class="pad-note">Hai un controller? Collegalo e premi un pulsante qualsiasi.</p>') +
+          `<div class="keys-table">${padRows}</div><div class="row end" style="margin-top:12px"><button class="btn" data-action="resetPad">Ripristina i pulsanti del controller</button></div>`;
       } else if (scheme === 'touch') {
         body +=
-          seg('touchSize', 'Button size', [
-            ['small', 'Small'],
-            ['normal', 'Normal'],
-            ['large', 'Large'],
-          ]) + toggle('touchLeftHanded', 'Left-handed layout', 'Buttons on the left, joystick on the right.');
+          seg('touchSize', 'Dimensione pulsanti', [
+            ['small', 'Piccoli'],
+            ['normal', 'Normali'],
+            ['large', 'Grandi'],
+          ]) + toggle('touchLeftHanded', 'Per mancini', 'Pulsanti a sinistra, joystick a destra.');
       } else {
         body +=
-          `<h3 class="keys-head">${kbm ? 'Keyboard &amp; mouse layout' : 'Keyboard layout'}</h3>` +
+          `<h3 class="keys-head">${kbm ? 'Comandi tastiera e mouse' : 'Comandi tastiera'}</h3>` +
           (kbm
-            ? `<p class="pad-note">Click <b>Change</b>, then press a key or click a mouse button. Mouse buttons work on the pitch only, never on menus.</p>`
+            ? `<p class="pad-note">Clicca <b>Cambia</b>, poi premi un tasto o un pulsante del mouse. I pulsanti del mouse valgono solo in campo, mai nei menu.</p>`
             : '') +
-          `<div class="keys-table">${keyRows}</div><div class="row end" style="margin-top:12px"><button class="btn" data-action="resetKeys">Reset ${kbm ? 'keyboard &amp; mouse' : 'keyboard'} to defaults</button></div>` +
-          (kbm ? toggle('mouseAim', 'Aim with the mouse', 'Optional: shots and passes go towards the cursor instead of the direction you are moving.') : '');
+          `<div class="keys-table">${keyRows}</div><div class="row end" style="margin-top:12px"><button class="btn" data-action="resetKeys">Ripristina ${kbm ? 'tastiera e mouse' : 'tastiera'}</button></div>` +
+          (kbm
+            ? toggle('mouseAim', 'Mira con il mouse', 'Facoltativo: tiri e passaggi vanno verso il puntatore invece che nella direzione in cui corri.')
+            : '');
       }
-      body += `<div class="row" style="margin-top:14px"><button class="btn" data-action="chooser">How would you like to play?…</button></div>`;
+      body += `<div class="row" style="margin-top:14px"><button class="btn" data-action="chooser">Come vuoi giocare?…</button></div>`;
     }
     const tabBtn = (t: string, l: string) => `<button class="btn ${tab === t ? 'on' : ''}" data-action="tab" data-v="${t}">${l}</button>`;
     const node = el(`<div class="screen dim settings"><div class="panel">
-      <h2>Settings</h2>
-      <div class="tabs">${tabBtn('game', 'Game')}${tabBtn('graphics', 'Graphics')}${tabBtn('audio', 'Audio')}${tabBtn('controls', 'Controls')}${tabBtn('data', 'Saved data')}</div>
+      <h2>Impostazioni</h2>
+      <div class="tabs">${tabBtn('game', 'Gioco')}${tabBtn('graphics', 'Grafica')}${tabBtn('audio', 'Audio')}${tabBtn('controls', 'Comandi')}${tabBtn('data', 'Dati salvati')}</div>
       <div>${body}</div>
-      <div class="row end" style="margin-top:20px"><button class="btn primary" data-action="back">Done</button></div>
+      <div class="row end" style="margin-top:20px"><button class="btn primary" data-action="back">Fatto</button></div>
     </div></div>`);
     node.querySelector<HTMLInputElement>('input[data-import]')?.addEventListener('change', (e) => void this.importChosenFile(e.target as HTMLInputElement));
     node.querySelectorAll<HTMLInputElement>('input[data-range]').forEach((inp) => {
@@ -649,14 +641,14 @@ export class UI {
     const card = (v: ControlScheme, title: string, desc: string, disabled = false) =>
       `<button class="choice ${s.controlsChosen && s.controlScheme === v ? 'on' : ''}" data-action="choose" data-v="${v}" data-from="${fromSettings ? 'settings' : 'menu'}" ${disabled ? 'disabled' : ''}><span class="ctitle">${title}</span><span class="cdesc">${desc}</span></button>`;
     const node = el(`<div class="screen dim chooser"><div class="panel">
-      <h2>How would you like to play?</h2>
-      <p class="sub">You can change this any time in Settings → Controls.</p>
+      <h2>Come vuoi giocare?</h2>
+      <p class="sub">Puoi cambiarlo quando vuoi in Impostazioni → Comandi.</p>
       <div class="choices">
-        ${card('keyboard', 'Keyboard only', 'WASD or arrows to move · Space pass · J shoot · K through ball · L lob')}
-        ${card('keyboardMouse', 'Keyboard &amp; mouse', 'WASD to move · Left click shoot · Right click pass · Space lob · Q (or middle click) through ball')}
-        ${card('controller', 'Controller', pad ? `Connected: ${escapeHtml(pad)}` : 'Have a controller? Connect it to play.', !pad)}
+        ${card('keyboard', 'Solo tastiera', 'WASD o frecce per muoverti · Spazio passaggio · J tiro · K filtrante · L pallonetto')}
+        ${card('keyboardMouse', 'Tastiera e mouse', 'WASD per muoverti · Clic sinistro tiro · Clic destro passaggio · Spazio pallonetto · Q (o clic centrale) filtrante')}
+        ${card('controller', 'Controller', pad ? `Collegato: ${escapeHtml(pad)}` : 'Hai un controller? Collegalo per giocare.', !pad)}
       </div>
-      <div class="row end" style="margin-top:16px">${fromSettings ? '<button class="btn" data-action="back">Back</button>' : '<button class="btn ghost" data-action="chooseSkip">Skip</button>'}</div>
+      <div class="row end" style="margin-top:16px">${fromSettings ? '<button class="btn" data-action="back">Indietro</button>' : '<button class="btn ghost" data-action="chooseSkip">Salta</button>'}</div>
     </div></div>`);
     this.mount('chooser', node);
     this.setScreen('chooser');
@@ -676,33 +668,33 @@ export class UI {
       ? `<p class="data-msg ${this.dataMessage.error ? 'error' : ''}" role="${this.dataMessage.error ? 'alert' : 'status'}">${escapeHtml(this.dataMessage.text)}</p>`
       : '';
     const confirmBox = (text: string, yes: string, action: string) =>
-      `<div class="confirm" role="alertdialog" aria-label="Confirm"><p>${text}</p><div class="row"><button class="btn danger" data-action="${action}">${yes}</button><button class="btn" data-action="dataCancel">Cancel</button></div></div>`;
+      `<div class="confirm" role="alertdialog" aria-label="Conferma"><p>${text}</p><div class="row"><button class="btn danger" data-action="${action}">${yes}</button><button class="btn" data-action="dataCancel">Annulla</button></div></div>`;
     const confirm = this.pendingImport
       ? confirmBox(
-          `Import <b>${escapeHtml(this.pendingImport.summary)}</b>? This replaces what is saved in this browser now.`,
-          'Yes, import',
+          `Importare <b>${escapeHtml(this.pendingImport.summary)}</b>? Sostituisce quello che è salvato ora in questo browser.`,
+          'Sì, importa',
           'dataImportConfirm',
         )
       : this.dataConfirm === 'progress'
         ? confirmBox(
-            'Delete your statistics, match history and achievements? Your settings stay. This can’t be undone.',
-            'Yes, reset records',
+            'Cancellare statistiche, partite giocate e obiettivi? Le impostazioni restano. Non si può annullare.',
+            'Sì, azzera le statistiche',
             'dataResetConfirm',
           )
         : this.dataConfirm === 'all'
           ? confirmBox(
-              'Delete everything this game has saved in this browser: settings, controls, records and achievements? This can’t be undone.',
-              'Yes, reset everything',
+              'Cancellare tutto quello che il gioco ha salvato in questo browser: impostazioni, comandi, statistiche e obiettivi? Non si può annullare.',
+              'Sì, azzera tutto',
               'dataResetConfirm',
             )
           : '';
     return `<div class="saved-data">
-      <p class="desc">Your settings, records and achievements are saved <b>in this browser only</b>. There is no account and nothing is sent anywhere. Clearing your browser's site data deletes them, so export a backup if you want to keep them or move them to another browser.</p>
+      <p class="desc">Impostazioni, statistiche e obiettivi sono salvati <b>solo in questo browser</b>. Non c'è nessun account e niente viene inviato. Se cancelli i dati del sito li perdi: esporta una copia per conservarli o spostarli su un altro browser.</p>
       ${msg}${confirm}
-      <div class="setting"><div>Back up<span class="hint">Download a file with your settings and records.</span></div><div><button class="btn" data-action="dataExport">Export saved data</button></div></div>
-      <div class="setting"><div>Restore<span class="hint">Load a file exported from this game. You'll see what it contains before anything changes.</span></div><div><label class="btn file-btn">Import saved data…<input type="file" accept="application/json,.json" data-import class="sr-only"></label></div></div>
-      <div class="setting"><div>Reset records<span class="hint">Statistics, match history and achievements. Settings stay.</span></div><div><button class="btn" data-action="dataResetProgress">Reset records…</button></div></div>
-      <div class="setting"><div>Reset everything<span class="hint">Settings, controls, records and achievements.</span></div><div><button class="btn" data-action="dataResetAll">Reset everything…</button></div></div>
+      <div class="setting"><div>Copia di sicurezza<span class="hint">Scarica un file con impostazioni e statistiche.</span></div><div><button class="btn" data-action="dataExport">Esporta i dati</button></div></div>
+      <div class="setting"><div>Ripristina<span class="hint">Carica un file esportato da questo gioco. Prima di cambiare qualcosa vedrai cosa contiene.</span></div><div><label class="btn file-btn">Importa i dati…<input type="file" accept="application/json,.json" data-import class="sr-only"></label></div></div>
+      <div class="setting"><div>Azzera statistiche<span class="hint">Statistiche, partite giocate e obiettivi. Le impostazioni restano.</span></div><div><button class="btn" data-action="dataResetProgress">Azzera statistiche…</button></div></div>
+      <div class="setting"><div>Azzera tutto<span class="hint">Impostazioni, comandi, statistiche e obiettivi.</span></div><div><button class="btn" data-action="dataResetAll">Azzera tutto…</button></div></div>
     </div>`;
   }
 
@@ -714,7 +706,7 @@ export class UI {
     this.dataConfirm = null;
     this.pendingImport = null;
     if (file.size > MAX_IMPORT_BYTES) {
-      this.dataMessage = { text: 'That file is too large to be a saved-data file.', error: true };
+      this.dataMessage = { text: 'Il file è troppo grande per essere un salvataggio.', error: true };
     } else {
       const result = readSaveFile(await file.text());
       if (result.ok) {
@@ -738,35 +730,35 @@ export class UI {
       b[a]
         .slice(0, n)
         .map((c) => `<kbd>${escapeHtml(keyLabel(c))}</kbd>`)
-        .join(' or ');
+        .join(' o ');
     const p = (a: PadAction) =>
       st.padBindings[a].map((i) => `<kbd>${escapeHtml(`${PAD_BUTTON_LABELS[i] ?? i} / ${PAD_BUTTON_LABELS_PS[i] ?? i}`)}</kbd>`).join(' ') || '—';
     const simple = st.controls === 'simple';
     const moveKeys = [b.up[0], b.left[0], b.down[0], b.right[0]].map((c) => `<kbd>${escapeHtml(keyLabel(c))}</kbd>`).join('');
     const quick: Record<ControlScheme, { device: string; move: string; pass: string; shoot: string }> = {
       keyboard: {
-        device: 'Keyboard',
-        move: `${moveKeys} to run. Hold ${keys('sprint')} to sprint.`,
-        pass: `${keys('pass')} passes to the team-mate you're facing.`,
-        shoot: `${keys('shoot')} shoots at goal. Steer while shooting to pick a corner.`,
+        device: 'Tastiera',
+        move: `${moveKeys} per correre. Tieni premuto ${keys('sprint')} per lo scatto.`,
+        pass: `${keys('pass')} passa al compagno verso cui sei girato.`,
+        shoot: `${keys('shoot')} tira in porta. Sterza mentre tiri per scegliere l'angolo.`,
       },
       keyboardMouse: {
-        device: 'Keyboard and mouse',
-        move: `${moveKeys} to run. Hold ${keys('sprint')} to sprint.`,
-        pass: `${keys('pass', 2)} passes to the team-mate you're facing.`,
-        shoot: `${keys('shoot', 2)} shoots at goal. Steer while shooting to pick a corner.`,
+        device: 'Tastiera e mouse',
+        move: `${moveKeys} per correre. Tieni premuto ${keys('sprint')} per lo scatto.`,
+        pass: `${keys('pass', 2)} passa al compagno verso cui sei girato.`,
+        shoot: `${keys('shoot', 2)} tira in porta. Sterza mentre tiri per scegliere l'angolo.`,
       },
       controller: {
         device: 'Controller',
-        move: `<kbd>Left stick</kbd> to run. Hold ${p('sprint')} to sprint.`,
-        pass: `${p('pass')} passes to the team-mate you're facing.`,
-        shoot: `${p('shoot')} shoots at goal. Steer while shooting to pick a corner.`,
+        move: `<kbd>Levetta sinistra</kbd> per correre. Tieni premuto ${p('sprint')} per lo scatto.`,
+        pass: `${p('pass')} passa al compagno verso cui sei girato.`,
+        shoot: `${p('shoot')} tira in porta. Sterza mentre tiri per scegliere l'angolo.`,
       },
       touch: {
         device: 'Touch',
-        move: 'Drag the <b>joystick</b> on the left. Push it to the edge to sprint.',
-        pass: 'Tap <b>Pass</b> to pass to the team-mate you\u2019re facing.',
-        shoot: 'Tap <b>Shoot</b> to shoot at goal. Steer while shooting to pick a corner.',
+        move: 'Trascina il <b>joystick</b> a sinistra. Spingilo fino al bordo per lo scatto.',
+        pass: 'Tocca <b>Passa</b> per passare al compagno verso cui sei girato.',
+        shoot: 'Tocca <b>Tira</b> per tirare in porta. Sterza mentre tiri per scegliere l\u2019angolo.',
       },
     };
     const q = quick[scheme];
@@ -783,50 +775,50 @@ export class UI {
       keyboard: '',
       keyboardMouse: '',
       controller: `<table class="ctl">
-          <tr><th scope="col">Button</th><th scope="col">Attacking</th><th scope="col">Defending</th></tr>
-          <tr><td><kbd>Left stick</kbd></td><td colspan="2">Move · ${p('sprint')} sprint</td></tr>
-          <tr><td>${p('pass')}</td><td>Pass</td><td>Jockey (hold)</td></tr>
-          <tr><td>${p('shoot')}</td><td>Shoot</td><td>Tackle</td></tr>
-          <tr><td>${p('lob')}</td><td>Lob / cross</td><td>Slide tackle</td></tr>
-          <tr><td>${p('through')}</td><td>Through ball</td><td>—</td></tr>
-          <tr><td>${p('switch')}</td><td colspan="2">Switch player</td></tr>
-          <tr><td>${p('skill')}</td><td colspan="2">Skill move</td></tr>
-          <tr><td>Menu · View</td><td colspan="2">Pause · Camera</td></tr>
+          <tr><th scope="col">Pulsante</th><th scope="col">In attacco</th><th scope="col">In difesa</th></tr>
+          <tr><td><kbd>Levetta sinistra</kbd></td><td colspan="2">Movimento · ${p('sprint')} scatto</td></tr>
+          <tr><td>${p('pass')}</td><td>Passaggio</td><td>Temporeggia (tieni)</td></tr>
+          <tr><td>${p('shoot')}</td><td>Tiro</td><td>Contrasto</td></tr>
+          <tr><td>${p('lob')}</td><td>Pallonetto / cross</td><td>Scivolata</td></tr>
+          <tr><td>${p('through')}</td><td>Filtrante</td><td>—</td></tr>
+          <tr><td>${p('switch')}</td><td colspan="2">Cambia giocatore</td></tr>
+          <tr><td>${p('skill')}</td><td colspan="2">Dribbling speciale</td></tr>
+          <tr><td>Menu · Visualizza</td><td colspan="2">Pausa · Telecamera</td></tr>
         </table>`,
-      touch: `<p class="ctl-note">Left thumb: joystick (push to the edge to sprint). Right thumb: <b>Shoot</b>, <b>Pass</b> and <b>Through</b>. When the other team has the ball they become <b>Tackle</b>, <b>Switch</b> and <b>Slide</b>.</p>`,
+      touch: `<p class="ctl-note">Pollice sinistro: joystick (fino al bordo per lo scatto). Pollice destro: <b>Tira</b>, <b>Passa</b> e <b>Filtrante</b>. Quando la palla ce l'hanno gli avversari diventano <b>Contrasto</b>, <b>Cambia</b> e <b>Scivolata</b>.</p>`,
     };
     const keyTable = `<table class="ctl">
-          <tr><th scope="col">Key</th><th scope="col">Attacking</th><th scope="col">Defending</th></tr>
-          <tr><td>${moveKeys}</td><td colspan="2">Move (arrows work too)</td></tr>
-          <tr><td>${keys('sprint')}</td><td colspan="2">Sprint (hold)</td></tr>
-          <tr><td>${keys('pass', scheme === 'keyboardMouse' ? 2 : 1)}</td><td>Pass</td><td>Standing tackle</td></tr>
-          <tr><td>${keys('shoot', scheme === 'keyboardMouse' ? 2 : 1)}</td><td>Shoot${simple ? '' : ' (hold for power)'}</td><td>Slide tackle</td></tr>
-          <tr><td>${keys('through')}</td><td>Through ball</td><td>Switch player</td></tr>
-          <tr><td>${keys('lob')}</td><td>Lob / cross</td><td>Jockey (hold)</td></tr>
-          <tr><td>${keys('skill')}</td><td>Skill move</td><td>—</td></tr>
-          <tr><td>${keys('switch')} · ${keys('camera')} · ${keys('pause')}</td><td colspan="2">Switch player · Camera · Pause</td></tr>
-        </table><p class="ctl-note">${simple ? 'Simple controls: passes and shots happen instantly.' : 'Advanced controls: hold shoot (and pass, if Charged) for power.'}</p>`;
+          <tr><th scope="col">Tasto</th><th scope="col">In attacco</th><th scope="col">In difesa</th></tr>
+          <tr><td>${moveKeys}</td><td colspan="2">Movimento (vanno bene anche le frecce)</td></tr>
+          <tr><td>${keys('sprint')}</td><td colspan="2">Scatto (tieni premuto)</td></tr>
+          <tr><td>${keys('pass', scheme === 'keyboardMouse' ? 2 : 1)}</td><td>Passaggio</td><td>Contrasto</td></tr>
+          <tr><td>${keys('shoot', scheme === 'keyboardMouse' ? 2 : 1)}</td><td>Tiro${simple ? '' : ' (tieni per la potenza)'}</td><td>Scivolata</td></tr>
+          <tr><td>${keys('through')}</td><td>Filtrante</td><td>Cambia giocatore</td></tr>
+          <tr><td>${keys('lob')}</td><td>Pallonetto / cross</td><td>Temporeggia (tieni)</td></tr>
+          <tr><td>${keys('skill')}</td><td>Dribbling speciale</td><td>—</td></tr>
+          <tr><td>${keys('switch')} · ${keys('camera')} · ${keys('pause')}</td><td colspan="2">Cambia giocatore · Telecamera · Pausa</td></tr>
+        </table><p class="ctl-note">${simple ? 'Comandi semplici: passaggi e tiri partono subito.' : 'Comandi avanzati: tieni premuto il tiro (e il passaggio, se Caricato) per la potenza.'}</p>`;
     reference.keyboard = reference.keyboardMouse = keyTable;
     this.mount(
       'howto',
       el(`<div class="screen dim howto"><div class="panel">
-      <h2>How to Play</h2>
-      <p class="qs-device">Showing controls for: <b>${q.device}</b>. Change it in Settings → Controls.</p>
+      <h2>Come si gioca</h2>
+      <p class="qs-device">Comandi per: <b>${q.device}</b>. Si cambia in Impostazioni → Comandi.</p>
       <ol class="quick-start">
-        ${card(1, 'Move', icon.move, q.move)}
-        ${card(2, 'Pass', icon.pass, q.pass)}
-        ${card(3, 'Shoot', icon.shoot, q.shoot)}
+        ${card(1, 'Muoviti', icon.move, q.move)}
+        ${card(2, 'Passa', icon.pass, q.pass)}
+        ${card(3, 'Tira', icon.shoot, q.shoot)}
       </ol>
-      <p class="qs-goal">Score more goals than the computer before the clock runs out. When the other team has the ball, run at the player with it and tackle.</p>
-      <details class="qs-more"><summary>All ${escapeHtml(q.device.toLowerCase())} controls</summary>${reference[scheme]}</details>
-      <details class="qs-more"><summary>Tips</summary><div class="tips">
-        <b>Aiming:</b> shots go towards goal automatically. Steer left or right while shooting to pick a corner.<br>
-        <b>Passing:</b> the pass goes to the team-mate you're pushing towards (a white ring shows who).<br>
-        <b>Dribbling:</b> jogging keeps the ball close; sprinting knocks it further ahead (faster, but easier to steal).<br>
-        <b>Defending:</b> stay goal-side, jockey to contain, and time your tackle. Clip the player before the ball and it's a foul.<br>
-        <b>Penalties:</b> aim the reticle (outside the frame misses) and release at 60–80% power. In goal, watch the shooter's run-up and dive as the ball is struck.
+      <p class="qs-goal">Segna più gol del computer prima che finisca il tempo. Quando la palla ce l'hanno gli altri, corri verso chi la porta e contrastalo.</p>
+      <details class="qs-more"><summary>Tutti i comandi: ${escapeHtml(q.device.toLowerCase())}</summary>${reference[scheme]}</details>
+      <details class="qs-more"><summary>Consigli</summary><div class="tips">
+        <b>Mira:</b> i tiri vanno verso la porta da soli. Sterza a destra o a sinistra mentre tiri per scegliere l'angolo.<br>
+        <b>Passaggi:</b> la palla va al compagno verso cui spingi (un anello bianco ti mostra chi).<br>
+        <b>Dribbling:</b> correndo piano tieni la palla vicina; con lo scatto la spingi più avanti (più veloce, ma più facile da rubare).<br>
+        <b>Difesa:</b> stai tra l'avversario e la porta, temporeggia e scegli il momento del contrasto. Se prendi l'avversario prima della palla è fallo.<br>
+        <b>Rigori:</b> punta il mirino (fuori dallo specchio è sbagliato) e rilascia tra il 60 e l'80% di potenza. In porta guarda la rincorsa e tuffati quando calcia.
       </div></details>
-      <div class="row end" style="margin-top:20px"><button class="btn" data-action="tutorial">Start tutorial</button><button class="btn primary" data-action="back">Back</button></div>
+      <div class="row end" style="margin-top:20px"><button class="btn" data-action="tutorial">Inizia il tutorial</button><button class="btn primary" data-action="back">Indietro</button></div>
     </div></div>`),
     );
     this.setScreen('howto');
@@ -841,14 +833,14 @@ export class UI {
   showTutorialOffer(context: 'welcome' | 'kickoff' = 'kickoff'): void {
     const decline =
       context === 'welcome'
-        ? '<button class="btn center" data-action="tutorialLater">Not now</button>'
-        : '<button class="btn center" data-action="skipTutorial">Skip — just play</button>';
+        ? '<button class="btn center" data-action="tutorialLater">Non ora</button>'
+        : '<button class="btn center" data-action="skipTutorial">Salta, voglio giocare</button>';
     this.mount(
       'tutorialOffer',
       el(`<div class="screen dim"><div class="panel" style="text-align:center;max-width:480px">
-      <h2>Welcome to ${escapeHtml(BRAND.name)}</h2>
-      <p style="color:var(--muted);line-height:1.6">New here? Take the 60-second interactive tutorial to learn moving, passing, shooting and skills on the training pitch. You can find it on the menu any time.</p>
-      <div class="modal-actions"><button class="btn primary center" data-action="tutorial">Start tutorial</button>${decline}</div>
+      <h2>Benvenuto in ${escapeHtml(BRAND.name)}</h2>
+      <p style="color:var(--muted);line-height:1.6">Prima volta? Fai il tutorial interattivo di un minuto: impari a muoverti, passare, tirare e dribblare sul campo di allenamento. Lo trovi sempre nel menu.</p>
+      <div class="modal-actions"><button class="btn primary center" data-action="tutorial">Inizia il tutorial</button>${decline}</div>
     </div></div>`),
     );
     this.setScreen('tutorialOffer');
@@ -859,14 +851,14 @@ export class UI {
     this.mount(
       'pause',
       el(`<div class="screen dim pause"><div class="panel">
-      <h2>Paused</h2>
+      <h2>Pausa</h2>
       <nav>
-        <button class="btn primary" data-action="resume">Resume</button>
-        <button class="btn" data-action="restart">Restart ${mode === 'penalties' ? 'shootout' : mode === 'practice' ? 'practice' : 'match'}</button>
-        <button class="btn" data-action="settings">Settings</button>
-        <button class="btn" data-action="howto">How to play</button>
-        ${mode === 'practice' && this.tutorialActive ? '<button class="btn" data-action="tutRetry">Retry tutorial step</button><button class="btn" data-action="tutSkip">Skip tutorial step</button><button class="btn" data-action="tutRestart">Restart tutorial</button><button class="btn" data-action="tutExit">Exit tutorial</button>' : ''}
-        <button class="btn" data-action="quit">Quit to menu</button>
+        <button class="btn primary" data-action="resume">Riprendi</button>
+        <button class="btn" data-action="restart">${mode === 'penalties' ? 'Ricomincia i rigori' : mode === 'practice' ? "Ricomincia l'allenamento" : 'Ricomincia la partita'}</button>
+        <button class="btn" data-action="settings">Impostazioni</button>
+        <button class="btn" data-action="howto">Come si gioca</button>
+        ${mode === 'practice' && this.tutorialActive ? '<button class="btn" data-action="tutRetry">Riprova questo passo</button><button class="btn" data-action="tutSkip">Salta questo passo</button><button class="btn" data-action="tutRestart">Ricomincia il tutorial</button><button class="btn" data-action="tutExit">Esci dal tutorial</button>' : ''}
+        <button class="btn" data-action="quit">Torna al menu</button>
       </nav>
     </div></div>`),
     );
@@ -895,54 +887,60 @@ export class UI {
     const poss0 = Math.round((stats[0].possession / total) * 100);
     const row = (label: string, a: string | number, b: string | number) => `<tr><td>${a}</td><td>${label}</td><td>${b}</td></tr>`;
     const pct = (s: TeamStats) => (s.passes ? Math.round((s.passesCompleted / s.passes) * 100) : 0);
-    const title = winner === null ? 'Honours even' : winner === 0 ? `${teams[0].name} win!` : `${teams[1].name} win`;
+    const title = winner === null ? 'Pareggio' : winner === 0 ? `Vince ${teams[0].name}!` : `Vince ${teams[1].name}`;
     const statsRows =
       mode === 'penalties'
         ? ''
         : `<table class="stats">
-        ${row('Possession', poss0 + '%', 100 - poss0 + '%')}
-        ${row('Shots', stats[0].shots, stats[1].shots)}
-        ${row('On target', stats[0].shotsOnTarget, stats[1].shotsOnTarget)}
-        ${row('Pass accuracy', pct(stats[0]) + '%', pct(stats[1]) + '%')}
-        ${row('Tackles won', stats[0].tackles, stats[1].tackles)}
-        ${row('Saves', stats[0].saves, stats[1].saves)}
-        ${row('Corners', stats[0].corners, stats[1].corners)}
-        ${row('Fouls', stats[0].fouls, stats[1].fouls)}
+        ${row('Possesso palla', poss0 + '%', 100 - poss0 + '%')}
+        ${row('Tiri', stats[0].shots, stats[1].shots)}
+        ${row('Tiri in porta', stats[0].shotsOnTarget, stats[1].shotsOnTarget)}
+        ${row('Passaggi riusciti', pct(stats[0]) + '%', pct(stats[1]) + '%')}
+        ${row('Contrasti vinti', stats[0].tackles, stats[1].tackles)}
+        ${row('Parate', stats[0].saves, stats[1].saves)}
+        ${row("Calci d'angolo", stats[0].corners, stats[1].corners)}
+        ${row('Falli', stats[0].fouls, stats[1].fouls)}
       </table>`;
     this.mount(
       'fulltime',
       el(`<div class="screen dim fulltime"><div class="panel final" style="width:min(560px,94vw)">
-      <div style="color:var(--muted);letter-spacing:.3em;font-size:12px;font-weight:800">${mode === 'penalties' ? 'SHOOTOUT OVER' : 'FULL TIME'}</div>
+      <div style="color:var(--muted);letter-spacing:.3em;font-size:12px;font-weight:800">${mode === 'penalties' ? 'RIGORI FINITI' : 'FINE PARTITA'}</div>
       <div class="winner">${title}</div>
       <div class="big-score">${flagImg(teams[0])}<span>${teams[0].short}</span><span class="n">${score[0]}</span><span style="opacity:.4">–</span><span class="n">${score[1]}</span><span>${teams[1].short}</span>${flagImg(teams[1])}</div>
       ${goalTimeline(goals, teams)}
       ${statsRows}
-      ${unlocked.length ? `<ul class="ft-achievements" aria-label="Achievements unlocked">${unlocked.map((n) => `<li><span aria-hidden="true">★</span> Achievement unlocked: <b>${escapeHtml(n)}</b></li>`).join('')}</ul>` : ''}
+      ${unlocked.length ? `<ul class="ft-achievements" aria-label="Obiettivi sbloccati">${unlocked.map((n) => `<li><span aria-hidden="true">★</span> Obiettivo sbloccato: <b>${escapeHtml(n)}</b></li>`).join('')}</ul>` : ''}
       ${mode === 'match' ? nextStepHint(winner, difficulty) : ''}
       ${cup ? `<p class="cup-note" role="status">${escapeHtml(cup.note)}</p>` : ''}
       <div class="modal-actions ft-actions">${
         cup
           ? cup.next === 'penalties'
-            ? '<button class="btn primary center" data-action="cupPlay">Take the penalty shootout</button>'
-            : '<button class="btn primary center" data-action="cup">Continue the cup</button><button class="btn center" data-action="quit">Main menu</button>'
-          : '<button class="btn primary center" data-action="restart">Rematch</button><button class="btn center" data-action="changeTeams">Change teams</button><button class="btn center" data-action="quit">Main menu</button>'
+            ? '<button class="btn primary center" data-action="cupPlay">Vai ai rigori</button>'
+            : '<button class="btn primary center" data-action="cup">Continua il torneo</button><button class="btn center" data-action="quit">Menu principale</button>'
+          : '<button class="btn primary center" data-action="restart">Rivincita</button><button class="btn center" data-action="changeTeams">Cambia squadre</button><button class="btn center" data-action="quit">Menu principale</button>'
       }</div>
     </div></div>`),
     );
     this.setScreen('fulltime');
-    if (unlocked.length) this.liveEl.textContent = `Achievement unlocked: ${unlocked.join(', ')}.`;
+    if (unlocked.length) this.liveEl.textContent = `Obiettivo sbloccato: ${unlocked.join(', ')}.`;
   }
 
   /** The cup button on the main menu: start one, or continue with the next opponent named. */
   private cupMenuButton(): string {
     const t = this.host.cup.active;
     const next = t ? nextPlayerFixture(t) : null;
-    const opp = t && next ? nationByCode(next.home === t.team ? next.away : next.home)?.name : null;
-    const sub = !t ? 'Groups, knockouts, a trophy' : next ? `Continue · ${fixtureLabel(next)} v ${opp ?? ''}` : champion(t) ? 'See how it ended' : 'Continue';
+    const opp = t && next ? clubByCode(next.home === t.team ? next.away : next.home)?.name : null;
+    const sub = !t
+      ? '8 squadre: gironi, semifinali e finale'
+      : next
+        ? `Continua · ${fixtureLabel(next)} contro ${opp ?? ''}`
+        : champion(t)
+          ? "Guarda com'è finito"
+          : 'Continua';
     return `<button class="btn big cup-btn" data-action="cup">${escapeHtml(BRAND.tournamentName)}<small>${escapeHtml(sub)}</small></button>`;
   }
 
-  private cupFormat: CupFormat = 'short16';
+  private cupFormat: CupFormat = 'mini8';
   private cupConfirmAbandon = false;
 
   /** The XI Nations Cup: setup when no cup is active, the hub during one, the result once it's over. */
@@ -966,39 +964,39 @@ export class UI {
     const st = p.stats;
     const card = (label: string, value: string | number) => `<li><span class="rv">${escapeHtml(String(value))}</span><span class="rl">${label}</span></li>`;
     const best = st.biggestWin ? `${st.biggestWin.for}–${st.biggestWin.against}` : '—';
-    const date = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-    const name = (code: string) => escapeHtml(nationByCode(code)?.name ?? code);
+    const date = (iso: string) => new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
+    const name = (code: string) => escapeHtml(clubByCode(code)?.name ?? nationByCode(code)?.name ?? code);
     const achievements = ACHIEVEMENTS.map((a) => {
       const u = p.achievements[a.id];
-      return `<li class="${u ? 'got' : ''}"><span class="badge" aria-hidden="true">${u ? '★' : '☆'}</span><span><b>${escapeHtml(a.name)}</b><span class="desc">${escapeHtml(a.description)}</span></span><span class="when">${u ? `Unlocked ${date(u.unlockedAt)}` : 'Not yet'}</span></li>`;
+      return `<li class="${u ? 'got' : ''}"><span class="badge" aria-hidden="true">${u ? '★' : '☆'}</span><span><b>${escapeHtml(a.name)}</b><span class="desc">${escapeHtml(a.description)}</span></span><span class="when">${u ? `Sbloccato il ${date(u.unlockedAt)}` : 'Non ancora'}</span></li>`;
     }).join('');
     const unlockedCount = Object.keys(p.achievements).length;
     const history = p.history.length
-      ? `<table class="history"><caption class="sr-only">Recent matches</caption><tr><th scope="col">Date</th><th scope="col">Match</th><th scope="col">Score</th><th scope="col">Result</th></tr>${p.history
+      ? `<table class="history"><caption class="sr-only">Ultime partite</caption><tr><th scope="col">Data</th><th scope="col">Partita</th><th scope="col">Punteggio</th><th scope="col">Esito</th></tr>${p.history
           .slice(0, 10)
           .map(
             (h) =>
-              `<tr><td>${date(h.finishedAt)}</td><td>${name(h.team)} v ${name(h.opponent)}${h.mode === 'penalties' ? ' (penalties)' : ` · ${escapeHtml(h.format)} · ${cap(h.difficulty)}`}</td><td>${h.goalsFor}–${h.goalsAgainst}</td><td>${h.result === 'win' ? 'Won' : h.result === 'loss' ? 'Lost' : 'Draw'}</td></tr>`,
+              `<tr><td>${date(h.finishedAt)}</td><td>${name(h.team)} - ${name(h.opponent)}${h.mode === 'penalties' ? ' (rigori)' : ` · ${escapeHtml(FORMAT_LABEL[h.format])} · ${DIFFICULTY_LABEL[h.difficulty]}`}</td><td>${h.goalsFor}–${h.goalsAgainst}</td><td>${h.result === 'win' ? 'Vinta' : h.result === 'loss' ? 'Persa' : 'Pareggio'}</td></tr>`,
           )
           .join('')}</table>`
-      : '<p class="desc">No matches yet. Play a match to the final whistle and it will appear here.</p>';
+      : '<p class="desc">Ancora nessuna partita. Gioca una partita fino al fischio finale e la vedrai qui.</p>';
     this.mount(
       'records',
       el(`<div class="screen dim records"><div class="panel">
-      <h2>Records</h2>
-      <h3>Your matches</h3>
+      <h2>Statistiche</h2>
+      <h3>Le tue partite</h3>
       <ul class="record-cards">
-        ${card('Played', st.played)}${card('Won', st.won)}${card('Drawn', st.drawn)}${card('Lost', st.lost)}
-        ${card('Goals scored', st.goalsFor)}${card('Goals conceded', st.goalsAgainst)}${card('Clean sheets', st.cleanSheets)}
-        ${card('Biggest win', best)}${card('Most goals in a match', st.mostGoalsInMatch)}
-        ${card('Shootouts won', st.shootoutsWon)}${card('Shootouts lost', st.shootoutsLost)}${card('Penalties saved', st.penaltySaves)}
+        ${card('Giocate', st.played)}${card('Vinte', st.won)}${card('Pareggiate', st.drawn)}${card('Perse', st.lost)}
+        ${card('Gol fatti', st.goalsFor)}${card('Gol subiti', st.goalsAgainst)}${card('Porta inviolata', st.cleanSheets)}
+        ${card('Vittoria più larga', best)}${card('Più gol in una partita', st.mostGoalsInMatch)}
+        ${card('Serie di rigori vinte', st.shootoutsWon)}${card('Serie di rigori perse', st.shootoutsLost)}${card('Rigori parati', st.penaltySaves)}
       </ul>
-      <h3>Achievements <span class="desc">${unlockedCount} of ${ACHIEVEMENTS.length}</span></h3>
+      <h3>Obiettivi <span class="desc">${unlockedCount} su ${ACHIEVEMENTS.length}</span></h3>
       <ul class="achievements">${achievements}</ul>
-      <h3>Recent matches</h3>
+      <h3>Ultime partite</h3>
       ${history}
-      <p class="desc privacy-note">Your records are saved in this browser only, never sent anywhere. Clearing your browser's site data deletes them. Back them up or reset them in Settings → Saved data.</p>
-      <div class="row end" style="margin-top:16px"><button class="btn primary" data-action="back">Back</button></div>
+      <p class="desc privacy-note">Le statistiche sono salvate solo in questo browser e non vengono inviate a nessuno. Se cancelli i dati del sito le perdi. Puoi salvarle o azzerarle in Impostazioni → Dati salvati.</p>
+      <div class="row end" style="margin-top:16px"><button class="btn primary" data-action="back">Indietro</button></div>
     </div></div>`),
     );
     this.setScreen('records');
@@ -1039,7 +1037,7 @@ export class UI {
         break;
       case 'pickTeam':
       case 'randomTeam': {
-        const code = action === 'randomTeam' ? NATIONS[Math.floor(Math.random() * NATIONS.length)].short : node.dataset.code!;
+        const code = action === 'randomTeam' ? CLUBS[Math.floor(Math.random() * CLUBS.length)].short : node.dataset.code!;
         const mine = this.teamSide === 'home' ? 'homeTeam' : 'awayTeam';
         const other = this.teamSide === 'home' ? 'awayTeam' : 'homeTeam';
         if (s[other] === code) s[other] = s[mine]; // picking the other side's team swaps them
@@ -1205,7 +1203,7 @@ export class UI {
         const keys = node.parentElement!;
         if (!alt) keys.querySelectorAll('.kbd').forEach((k) => k.remove());
         const kbm = s.controlScheme === 'keyboardMouse';
-        keys.prepend(el(`<span class="kbd capture">${kbm ? 'Press a key or click a mouse button…' : 'Press a key…'} (Esc cancels)</span>`));
+        keys.prepend(el(`<span class="kbd capture">${kbm ? 'Premi un tasto o un pulsante del mouse…' : 'Premi un tasto…'} (Esc annulla)</span>`));
         this.host.captureKey((code) => {
           if (code !== 'Escape') {
             const msg = applyBinding(activeBindings(s), a, code, alt);
@@ -1232,7 +1230,7 @@ export class UI {
         s.offerNewControls = false;
         s.controls = 'simple';
         this.host.applySettings('bindings');
-        this.toast('New controls on: Space pass · J shoot · K through · L lob', 4);
+        this.toast('Nuovi comandi attivi: Spazio passaggio · J tiro · K filtrante · L pallonetto', 4);
         this.showMenu();
         break;
       case 'keepControls':
@@ -1608,10 +1606,6 @@ export class UI {
   }
 }
 
-function cap(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
 /**
  * Escape text for insertion into HTML. Use it for anything not written by us: team names, key labels
  * from the keyboard layout, messages, imported data. The UI is built from template strings, so this
@@ -1651,12 +1645,12 @@ const TOUCH_LABELS: Partial<Record<KeyAction, string>> = {
   down: 'Joystick',
   left: 'Joystick',
   right: 'Joystick',
-  sprint: 'Joystick to the edge',
-  shoot: 'Shoot',
-  pass: 'Pass',
-  through: 'Through',
-  tackle: 'Tackle',
-  switch: 'Switch',
+  sprint: 'Joystick fino al bordo',
+  shoot: 'Tira',
+  pass: 'Passa',
+  through: 'Filtrante',
+  tackle: 'Contrasto',
+  switch: 'Cambia',
   pause: '❚❚',
 };
 
@@ -1694,7 +1688,7 @@ export function applyBinding(bindings: Record<KeyAction, string[]>, a: KeyAction
   if (bindings[a].includes(code)) return null;
   // An alternative key may not take another action's only key (there's no freed key to swap in).
   const stranded = others.find((o) => bindings[o].length === 1);
-  if (alt && stranded) return `${keyLabel(code)} is the only key for ${KEY_ACTION_LABELS[stranded]} — change that first.`;
+  if (alt && stranded) return `${keyLabel(code)} è l'unico tasto per ${KEY_ACTION_LABELS[stranded]}: cambia prima quello.`;
   if (alt) bindings[a] = [bindings[a][0], code].filter(Boolean) as string[];
   else bindings[a] = [code, ...bindings[a].slice(1).filter((c) => c !== code)];
   const moved: string[] = [];
@@ -1702,9 +1696,9 @@ export function applyBinding(bindings: Record<KeyAction, string[]>, a: KeyAction
     bindings[o] = bindings[o].filter((c) => c !== code);
     if (!bindings[o].length && previous && !alt) {
       bindings[o] = [previous];
-      moved.push(`${KEY_ACTION_LABELS[o]} moved to ${keyLabel(previous)}`);
-    } else if (!bindings[o].length) moved.push(`${KEY_ACTION_LABELS[o]} has no key now`);
-    else moved.push(`${keyLabel(code)} removed from ${KEY_ACTION_LABELS[o]}`);
+      moved.push(`${KEY_ACTION_LABELS[o]} spostato su ${keyLabel(previous)}`);
+    } else if (!bindings[o].length) moved.push(`${KEY_ACTION_LABELS[o]} ora non ha tasti`);
+    else moved.push(`${keyLabel(code)} tolto da ${KEY_ACTION_LABELS[o]}`);
   }
   return moved.length ? `${keyLabel(code)} → ${KEY_ACTION_LABELS[a]}. ${moved.join('; ')}.` : null;
 }
@@ -1715,20 +1709,20 @@ function goalTimeline(goals: Array<{ team: 0 | 1; scorer: string; minute: number
   const side = (t: 0 | 1) =>
     goals
       .filter((g) => g.team === t)
-      .map((g) => `${g.minute}′ ${escapeHtml(g.scorer)}${g.ownGoal ? ' (o.g.)' : ''}`)
+      .map((g) => `${g.minute}′ ${escapeHtml(g.scorer)}${g.ownGoal ? ' (autogol)' : ''}`)
       .join(' · ') || '—';
-  return `<div class="ft-goals" aria-label="Goals"><div><b>${escapeHtml(teams[0].short)}</b> ${side(0)}</div><div><b>${escapeHtml(teams[1].short)}</b> ${side(1)}</div></div>`;
+  return `<div class="ft-goals" aria-label="Gol"><div><b>${escapeHtml(teams[0].short)}</b> ${side(0)}</div><div><b>${escapeHtml(teams[1].short)}</b> ${side(1)}</div></div>`;
 }
 
 /** One gentle suggestion for what to try next (never pushy, never a timer or streak). */
 function nextStepHint(winner: 0 | 1 | null, difficulty?: Difficulty): string {
-  const next: Partial<Record<Difficulty, string>> = { beginner: 'Easy', easy: 'Medium', medium: 'Hard' };
+  const next: Partial<Record<Difficulty, string>> = { beginner: 'Facile', easy: 'Medio', medium: 'Difficile' };
   const text =
     winner === 0 && difficulty && next[difficulty]
-      ? `Well played! Ready for a bigger challenge? Try ${next[difficulty]} difficulty.`
+      ? `Bravi! Pronti per una sfida più dura? Prova la difficoltà ${next[difficulty]}.`
       : winner === 1
         ? // Device-neutral on purpose: jockeying is a different button per control scheme (and absent on touch).
-          'Tip: when defending, stay between the attacker and your goal, and tackle when the ball leaves their feet.'
+          "Consiglio: in difesa stai tra l'attaccante e la tua porta, e contrasta quando la palla si stacca dal suo piede."
         : '';
   return text ? `<p class="ft-hint">${text}</p>` : '';
 }
@@ -1741,7 +1735,7 @@ export function applyPadBinding(pad: Record<PadAction, number[]>, a: PadAction, 
   pad[a] = [btn];
   if (!owner) return null;
   pad[owner] = previous !== undefined ? [previous] : [];
-  return `${padLabel(btn)} → ${PAD_ACTION_LABELS[a]}. ${PAD_ACTION_LABELS[owner]} moved to ${previous !== undefined ? padLabel(previous) : 'nothing'}.`;
+  return `${padLabel(btn)} → ${PAD_ACTION_LABELS[a]}. ${PAD_ACTION_LABELS[owner]} spostato su ${previous !== undefined ? padLabel(previous) : 'nessun pulsante'}.`;
 }
 
 /** "Open source" link to the repository (empty until the repository URL is configured). */
@@ -1763,7 +1757,7 @@ function logoHtml(menu: boolean): string {
 
 function sourceLink(prefix: string): string {
   return typeof __REPO_URL__ === 'string' && __REPO_URL__
-    ? `${prefix}<a href="${__REPO_URL__}" target="_blank" rel="noopener noreferrer">Open source on GitHub</a>`
+    ? `${prefix}<a href="${__REPO_URL__}" target="_blank" rel="noopener noreferrer">Codice aperto su GitHub</a>`
     : '';
 }
 
@@ -1771,11 +1765,11 @@ const TOUCH_CAPABLE = () => typeof matchMedia === 'function' && matchMedia('(any
 
 const BASE = import.meta.env?.BASE_URL ?? './';
 function teamOf(code: string): TeamIdentity {
-  return nationByCode(code) ?? NATIONS[0];
+  return clubByCode(code) ?? CLUBS[0];
 }
 function flagImg(t: TeamIdentity, size = ''): string {
   return t.flag
-    ? `<img class="flag ${size}" src="${BASE}${t.flag}" alt="${escapeHtml(t.name)} flag" loading="lazy" decoding="async">`
+    ? `<img class="flag ${size}" src="${BASE}${t.flag}" alt="Stemma ${escapeHtml(t.name)}" loading="lazy" decoding="async">`
     : `<span class="flag ${size}" style="background:${t.primary}"></span>`;
 }
 let kitId = 0;

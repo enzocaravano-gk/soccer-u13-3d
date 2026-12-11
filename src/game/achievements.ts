@@ -74,33 +74,33 @@ function cameBackFromTwoDown(s: MatchSummary): boolean {
 
 /** Every achievement, in the order the Records screen lists them (the same order as {@link ACHIEVEMENT_IDS}). */
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
-  { id: 'first-goal', name: 'First Goal', description: 'Score a goal in a match.', unlocked: (p) => p.stats.goalsFor >= 1 },
-  { id: 'first-win', name: 'First Victory', description: 'Win a match.', unlocked: (p) => p.stats.won >= 1 },
-  { id: 'clean-sheet', name: 'Clean Sheet', description: 'Finish a match without conceding a goal.', unlocked: (p) => p.stats.cleanSheets >= 1 },
+  { id: 'first-goal', name: 'Primo gol', description: 'Segna un gol in una partita.', unlocked: (p) => p.stats.goalsFor >= 1 },
+  { id: 'first-win', name: 'Prima vittoria', description: 'Vinci una partita.', unlocked: (p) => p.stats.won >= 1 },
+  { id: 'clean-sheet', name: 'Porta inviolata', description: 'Finisci una partita senza subire gol.', unlocked: (p) => p.stats.cleanSheets >= 1 },
   {
     id: 'hat-trick',
-    name: 'Hat-trick',
-    description: 'One of your players scores three goals in a match.',
+    name: 'Tripletta',
+    description: 'Un tuo giocatore segna tre gol in una partita.',
     unlocked: (_p, s) => !!s && s.mode === 'match' && bestScorerGoals(s) >= 3,
   },
-  { id: 'comeback', name: 'Comeback', description: 'Win a match after being two goals behind.', unlocked: (_p, s) => !!s && cameBackFromTwoDown(s) },
-  { id: 'win-hard', name: 'Top Level', description: 'Win a match on Hard.', unlocked: (p) => p.stats.byDifficulty.hard.won >= 1 },
+  { id: 'comeback', name: 'Rimonta', description: 'Vinci una partita dopo essere stato sotto di due gol.', unlocked: (_p, s) => !!s && cameBackFromTwoDown(s) },
+  { id: 'win-hard', name: 'Livello massimo', description: 'Vinci una partita a difficoltà Difficile.', unlocked: (p) => p.stats.byDifficulty.hard.won >= 1 },
   {
     id: 'three-countries',
-    name: 'Around the World',
-    description: 'Win matches with three different countries.',
+    name: 'Tre maglie',
+    description: 'Vinci partite con tre squadre diverse.',
     unlocked: (p) => p.stats.teamsWonWith.length >= 3,
   },
-  { id: 'shootout-win', name: 'Nerves of Steel', description: 'Win a penalty shootout.', unlocked: (p) => p.stats.shootoutsWon >= 1 },
-  { id: 'penalty-save', name: 'Safe Hands', description: 'Save a penalty in a shootout.', unlocked: (p) => p.stats.penaltySaves >= 1 },
-  { id: 'tutorial-complete', name: 'Ready to Play', description: 'Complete the tutorial without skipping a step.', unlocked: (p) => p.tutorialCompleted },
+  { id: 'shootout-win', name: "Nervi d'acciaio", description: 'Vinci una serie di rigori.', unlocked: (p) => p.stats.shootoutsWon >= 1 },
+  { id: 'penalty-save', name: 'Mani sicure', description: 'Para un rigore in una serie di rigori.', unlocked: (p) => p.stats.penaltySaves >= 1 },
+  { id: 'tutorial-complete', name: 'Pronto a giocare', description: 'Completa il tutorial senza saltare passi.', unlocked: (p) => p.tutorialCompleted },
   {
     id: 'cup-knockouts',
-    name: 'Into the Knockouts',
-    description: `Reach the knockout rounds of the ${BRAND.tournamentName}.`,
+    name: 'Fase finale',
+    description: `Arriva alla fase a eliminazione diretta del ${BRAND.tournamentName}.`,
     unlocked: (p) => p.cup.knockouts >= 1,
   },
-  { id: 'cup-winner', name: 'Champions', description: `Win the ${BRAND.tournamentName}.`, unlocked: (p) => p.cup.trophies >= 1 },
+  { id: 'cup-winner', name: 'Campioni', description: `Vinci il ${BRAND.tournamentName}.`, unlocked: (p) => p.cup.trophies >= 1 },
 ];
 
 /** Look up a definition by id. */

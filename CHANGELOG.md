@@ -12,6 +12,13 @@ Add entries under **Unreleased** as part of your pull request. The maintainer mo
 
 ## [Unreleased]
 
+### Added (SOCCER U13)
+- **SOCCER U13**: fork of Open Clutch XI for youth football, with the interface in Italian.
+- **9-a-side format** (`9v9`): youth pitch (72 × 48 m), smaller goals, 3-2-3 and 3-3-2 formations. The default format.
+- **Matches in four quarters** for 9-a-side: the length setting is one period (2 minutes by default), the scoreboard shows the period and the time left, and kick-offs alternate.
+- **8-team cup** (`mini8`): two groups of four, semi-finals and a final. The default cup.
+- **Fictional youth clubs** with generated crests replace the national teams in menus, matches and the cup.
+
 ## [0.1.1] - 2026-11-16
 
 ### Fixed

@@ -116,9 +116,9 @@ export class OrientationGuard {
           <path d="M14 50 a20 20 0 0 0 26 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
           <path d="M37 52 l4 4 l-5 3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        <h2 id="orientation-title">Turn your phone sideways</h2>
-        <p id="orientation-text">This game is played in landscape. Rotate your phone to continue.</p>
-        <p class="orientation-paused" hidden>Your match is paused and will carry on when you rotate back.</p>
+        <h2 id="orientation-title">Gira il telefono in orizzontale</h2>
+        <p id="orientation-text">Questo gioco si gioca in orizzontale. Ruota il telefono per continuare.</p>
+        <p class="orientation-paused" hidden>La partita è in pausa e riprende quando ruoti di nuovo il telefono.</p>
       </div>`;
     // Swallow every touch, click and key press that reaches the screen itself (the game behind it is
     // also inert), and stop the page from scrolling or zooming underneath.

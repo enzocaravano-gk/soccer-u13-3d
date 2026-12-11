@@ -40,8 +40,8 @@ export interface CupRecord {
 
 export const MAX_HISTORY = 20;
 const STAGES: readonly Stage[] = ['group', 'R16', 'QF', 'SF', 'F'];
-const FORMATS: readonly CupFormat[] = ['short16', 'classic32'];
-const code = (v: unknown): v is string => typeof v === 'string' && /^[A-Z]{2,4}$/.test(v);
+const FORMATS: readonly CupFormat[] = ['mini8', 'short16', 'classic32'];
+const code = (v: unknown): v is string => typeof v === 'string' && /^[A-Z0-9]{2,4}$/.test(v);
 const score = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < 100;
 const iso = (v: unknown): v is string => typeof v === 'string' && v.length <= 40 && !Number.isNaN(Date.parse(v));
 
@@ -64,7 +64,7 @@ export function parseTournament(v: unknown): Tournament | null {
   if (typeof v.seed !== 'number' || !Number.isInteger(v.seed) || v.seed < 0 || v.seed > 0xffffffff) return null;
   const format = v.format as CupFormat;
   const s = v.settings;
-  if (!isRecord(s) || !['3v3', '5v5', '11v11'].includes(s.format as string) || !['beginner', 'easy', 'medium', 'hard'].includes(s.difficulty as string))
+  if (!isRecord(s) || !['3v3', '5v5', '9v9', '11v11'].includes(s.format as string) || !['beginner', 'easy', 'medium', 'hard'].includes(s.difficulty as string))
     return null;
   if (typeof s.minutes !== 'number' || !(s.minutes >= 1 && s.minutes <= 20)) return null;
   if (!Array.isArray(v.groups) || v.groups.length !== GROUPS[format]) return null;

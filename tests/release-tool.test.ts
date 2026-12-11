@@ -181,8 +181,8 @@ describe.skipIf(process.platform === 'win32')('release tool end to end (local co
       // The published notes link to the files at the tag, not relative paths (broken on the release page).
       expect(log).toContain('--notes-file release/release-notes-v9.9.9.md');
       const published = readFileSync(join(work, 'release/release-notes-v9.9.9.md'), 'utf8');
-      expect(published).toContain('(https://github.com/chrisguindon/open-clutch-xi/blob/v9.9.9/README.md)');
-      expect(published).toContain('(https://github.com/chrisguindon/open-clutch-xi/blob/v9.9.9/docs/development/known-issues.md#presentation)');
+      expect(published).toContain('(https://github.com/enzocaravano-gk/soccer-u13-3d/blob/v9.9.9/README.md)');
+      expect(published).toContain('(https://github.com/enzocaravano-gk/soccer-u13-3d/blob/v9.9.9/docs/development/known-issues.md#presentation)');
       expect(published).not.toMatch(/\]\(\.\.\//);
       expect(log).not.toMatch(/--draft=false/); // --yes never publishes: that stays a human decision
 

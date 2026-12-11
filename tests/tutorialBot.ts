@@ -75,28 +75,28 @@ export class TutorialBot {
       }
       this.cool = 0.6;
     };
-    if (/Movement/.test(stepTitle)) {
+    if (/Movimento/.test(stepTitle)) {
       toward(h.pos.x + dir * 5, 0);
       return;
     }
-    if (/Sprint/.test(stepTitle)) {
+    if (/Scatto/.test(stepTitle)) {
       toward(h.pos.x + dir * 5, 0);
       input.sprint = true;
       return;
     }
-    if (/Passing/.test(stepTitle)) {
+    if (/Passaggio/.test(stepTitle)) {
       const mate = w.players.filter((p) => p.team === 0 && p.id !== h.id && !p.isGK).sort((a, b) => a.pos.distanceTo(h.pos) - b.pos.distanceTo(h.pos))[0];
       if (mate) toward(mate.pos.x, mate.pos.z);
       if (this.cool <= 0) press('pass');
       return;
     }
-    if (/Shoot|Score/.test(stepTitle)) {
+    if (/Tiro|Segna/.test(stepTitle)) {
       const dGoal = Math.abs(goalX - h.pos.x);
       toward(goalX, 0);
       if (dGoal < 18 && this.cool <= 0) press('shoot');
       return;
     }
-    if (/Skill/.test(stepTitle)) {
+    if (/Dribbling speciale/.test(stepTitle)) {
       toward(h.pos.x + dir * 5, 2);
       if (this.cool <= 0) press('skill');
       return;

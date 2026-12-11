@@ -53,7 +53,7 @@ export class TouchControls {
         <button class="tb tb-b" data-slot="1"><span></span></button>
         <button class="tb tb-c" data-slot="2"><span></span></button>
       </div>
-      <button class="touch-pause" aria-label="Pause">❚❚</button>`;
+      <button class="touch-pause" aria-label="Pausa">❚❚</button>`;
     parent.appendChild(el);
     this.el = el;
     this.base = el.querySelector('.touch-base')!;
@@ -152,7 +152,7 @@ export class TouchControls {
     return ({ shoot: 0, tackle: 0, pass: 1, switch: 1, through: 2, lob: 2 } as Record<TouchAction, number>)[a];
   }
   private relabel(): void {
-    const labels = this.defending ? ['Tackle', 'Switch', 'Slide'] : ['Shoot', 'Pass', 'Through'];
+    const labels = this.defending ? ['Contrasto', 'Cambia', 'Scivolata'] : ['Tira', 'Passa', 'Filtrante'];
     this.buttons.forEach((b, i) => {
       b.querySelector('span')!.textContent = labels[i];
     });

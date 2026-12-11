@@ -23,26 +23,28 @@
  */
 export const BRAND = {
   /** The canonical display name. */
-  name: 'Open Clutch XI',
+  name: 'SOCCER U13',
   /**
    * The logo's two lines, for layouts that need a shorter arrangement: the name is split, never changed.
-   * The second line is the emphasised "XI" (football's starting eleven).
+   * The second line is the emphasised "U13" (the under-13 age group).
    */
-  logoLines: ['Open Clutch', 'XI'] as const,
+  logoLines: ['Soccer', 'U13'] as const,
   /** Short line under the logo. */
-  tagline: 'Free 3D football in your browser',
+  tagline: 'Calcio a 9 in 3D, nel browser',
   /** One-sentence description for metadata and link previews. */
-  description: 'A free, open-source 3D football game for the browser. Pick a national team and play — no download, no account.',
-  maintainer: 'Christopher Guindon',
-  maintainerUrl: 'https://www.chrisguindon.com/about/',
-  contact: 'info@chrisguindon.com',
+  description: 'Gioco di calcio a 9 in 3D per il browser: guida la tua squadra U13 nel torneo. Niente download, niente account.',
+  maintainer: 'enzocaravano-gk',
+  maintainerUrl: 'https://github.com/enzocaravano-gk',
+  contact: '',
+  /** The open-source game this one is a fork of (EPL-2.0): credited on the menu and in Info. */
+  basedOn: { name: 'Open Clutch XI', author: 'Christopher Guindon', url: 'https://github.com/chrisguindon/open-clutch-xi' },
   /** Prefix for files the game lets players download (exports, diagnostics). Lowercase, no spaces. */
-  filePrefix: 'open-clutch-xi',
+  filePrefix: 'soccer-u13',
   /**
-   * Name of the game's fictional international tournament. Never the name of a real competition.
+   * Name of the game's fictional youth tournament. Never the name of a real competition.
    * See docs/gameplay/tournament.md.
    */
-  tournamentName: 'XI Nations Cup',
+  tournamentName: 'Torneo U13',
   /** Text on the stadium's advertising boards. */
-  boardText: 'OPEN CLUTCH XI',
+  boardText: 'SOCCER U13',
 } as const;

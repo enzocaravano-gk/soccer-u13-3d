@@ -102,7 +102,7 @@ describe('controller remapping', () => {
     const msg = applyPadBinding(p, 'shoot', 3);
     expect(p.shoot).toEqual([3]);
     expect(p.through).toEqual([1]);
-    expect(msg).toMatch(/Y → Shoot/);
+    expect(msg).toMatch(/Y → Tiro/);
     const all = Object.values(p).flat();
     expect(new Set(all).size).toBe(all.length);
   });

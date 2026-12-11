@@ -16,7 +16,7 @@
  * itself (and what happens when it's unavailable or corrupt) is in src/game/storage.ts.
  */
 
-import { defaultHomeCode } from '../sim/nations';
+import { MY_CLUB, clubByCode } from '../sim/clubs';
 import { Difficulty, MatchFormat } from '../sim/config';
 import type { TimeOfDay } from '../render/stadium';
 import type { SquadMix } from '../render/characters/squad';
@@ -29,40 +29,40 @@ export type KeyAction =
   'up' | 'down' | 'left' | 'right' | 'sprint' | 'shoot' | 'pass' | 'through' | 'lob' | 'tackle' | 'switch' | 'skill' | 'pause' | 'camera' | 'reset';
 
 export const KEY_ACTION_LABELS: Record<KeyAction, string> = {
-  up: 'Move up',
-  down: 'Move down',
-  left: 'Move left',
-  right: 'Move right',
-  sprint: 'Sprint',
-  pass: 'Pass · Standing tackle',
-  shoot: 'Shoot · Slide tackle',
-  through: 'Through ball · Switch player',
-  lob: 'Lob / cross · Jockey',
-  skill: 'Skill move',
-  switch: 'Switch player',
-  tackle: 'Tackle (extra key)',
-  pause: 'Pause',
-  camera: 'Cycle camera',
-  reset: 'Reset ball (practice)',
+  up: 'Su',
+  down: 'Giù',
+  left: 'Sinistra',
+  right: 'Destra',
+  sprint: 'Scatto',
+  pass: 'Passaggio · Contrasto',
+  shoot: 'Tiro · Scivolata',
+  through: 'Filtrante · Cambia giocatore',
+  lob: 'Pallonetto / cross · Temporeggia',
+  skill: 'Dribbling speciale',
+  switch: 'Cambia giocatore',
+  tackle: 'Contrasto (tasto extra)',
+  pause: 'Pausa',
+  camera: 'Cambia telecamera',
+  reset: 'Rimetti la palla (allenamento)',
 };
 
 /** What each action does, shown next to the binding (attacking · defending). */
 export const KEY_ACTION_HELP: Record<KeyAction, string> = {
-  up: 'Movement is relative to the camera.',
+  up: 'Il movimento segue la telecamera.',
   down: '',
   left: '',
   right: '',
-  sprint: 'Hold while moving. Sprinting knocks the ball further ahead.',
-  pass: 'Attacking: pass to the team-mate you are facing. Defending: standing tackle.',
-  shoot: 'Attacking: shoot (Advanced: hold for power). Defending: slide tackle.',
-  through: 'Attacking: pass into space ahead of a runner. Defending: switch to the best-placed player.',
-  lob: 'Attacking: lofted pass or cross. Defending: hold to jockey (contain without diving in).',
-  skill: 'With a direction: cut and burst; backwards for a drag-back.',
-  switch: 'Switch to the player nearest the ball.',
-  tackle: 'Standing tackle; with Sprint held, a slide tackle.',
+  sprint: 'Tieni premuto mentre corri. Con lo scatto la palla va più avanti.',
+  pass: 'In attacco: passaggio al compagno verso cui sei girato. In difesa: contrasto.',
+  shoot: 'In attacco: tiro (Avanzato: tieni per la potenza). In difesa: scivolata.',
+  through: 'In attacco: passaggio nello spazio davanti a un compagno. In difesa: passa al giocatore meglio piazzato.',
+  lob: 'In attacco: passaggio alto o cross. In difesa: tieni per temporeggiare senza entrare.',
+  skill: "Con una direzione: finta e scatto; all'indietro per una suola.",
+  switch: 'Passa al giocatore più vicino alla palla.',
+  tackle: 'Contrasto; con Scatto premuto, scivolata.',
   pause: '',
-  camera: 'Broadcast · Dynamic · Tactical',
-  reset: 'Practice only: bring the ball back.',
+  camera: 'TV · Dinamica · Tattica',
+  reset: 'Solo in allenamento: riporta la palla.',
 };
 
 /** Defaults: the most frequent action (pass) on the thumb, the rest on adjacent home-row keys. */
@@ -110,14 +110,14 @@ export const DEFAULT_KBM_BINDINGS: Record<KeyAction, string[]> = {
 /** Controller actions that can be remapped (Standard Gamepad button indices). */
 export type PadAction = 'pass' | 'shoot' | 'lob' | 'through' | 'switch' | 'skill' | 'tackle' | 'sprint';
 export const PAD_ACTION_LABELS: Record<PadAction, string> = {
-  pass: 'Pass · Standing tackle',
-  shoot: 'Shoot · Slide tackle',
-  lob: 'Lob / cross · Jockey',
-  through: 'Through ball · Switch player',
-  switch: 'Switch player',
-  skill: 'Skill move',
-  tackle: 'Tackle',
-  sprint: 'Sprint',
+  pass: 'Passaggio · Contrasto',
+  shoot: 'Tiro · Scivolata',
+  lob: 'Pallonetto / cross · Temporeggia',
+  through: 'Filtrante · Cambia giocatore',
+  switch: 'Cambia giocatore',
+  skill: 'Dribbling speciale',
+  tackle: 'Contrasto',
+  sprint: 'Scatto',
 };
 export const DEFAULT_PAD_BINDINGS: Record<PadAction, number[]> = {
   pass: [0],
@@ -240,6 +240,7 @@ export interface Settings {
   format: MatchFormat;
   /** New players start on Easy; a returning player's choice is always kept. */
   difficulty: Difficulty;
+  /** Match length in minutes; for formats played in periods (9v9: four quarters), the length of one period. */
   minutes: number;
   /** Team composition on screen: women, men or mixed squads. Appearance only (never gameplay). */
   squad: SquadMix;
@@ -294,12 +295,12 @@ export const DEFAULT_SETTINGS: Settings = {
   controlsChosen: false,
   touchSize: 'normal',
   touchLeftHanded: false,
-  format: '5v5',
+  format: '9v9',
   difficulty: 'easy',
-  minutes: 4,
+  minutes: 2,
   squad: 'mixed',
-  homeTeam: 'BRA',
-  awayTeam: 'FRA',
+  homeTeam: MY_CLUB,
+  awayTeam: 'AQU',
   tutorialSeen: false,
   frameRate: 'auto',
   frameRateChosen: false,
@@ -352,7 +353,7 @@ export function profileFor(c: DeviceClass): Pick<Settings, 'quality' | 'frameRat
  */
 const ALLOWED: Partial<Record<keyof Settings, readonly string[]>> = {
   difficulty: ['beginner', 'easy', 'medium', 'hard'],
-  format: ['3v3', '5v5', '11v11'],
+  format: ['3v3', '5v5', '9v9', '11v11'],
   squad: ['mixed', 'women', 'men'],
   timeOfDay: ['night', 'dusk', 'day'],
   quality: ['low', 'medium', 'high', 'ultra'],
@@ -379,7 +380,7 @@ export function sanitizeSettings(stored: Record<string, unknown>): Partial<Setti
 
 export function loadSettings(): Settings {
   const stored = readJson(STORAGE_KEYS.settings);
-  if (stored === undefined) return { ...structuredClone(DEFAULT_SETTINGS), homeTeam: defaultHomeCode(), awayTeam: defaultHomeCode() === 'FRA' ? 'BRA' : 'FRA' };
+  if (stored === undefined) return structuredClone(DEFAULT_SETTINGS);
   if (!isRecord(stored)) return structuredClone(DEFAULT_SETTINGS);
   // Migrate the older boolean replay setting (before sanitising, which would drop it as the wrong type).
   const replays = stored.replays === true ? 'best' : stored.replays === false ? 'off' : undefined;
@@ -418,6 +419,9 @@ export function loadSettings(): Settings {
     ...(!parsed.graphicsMode ? { graphicsMode: parsed.adaptiveQuality === false ? ('manual' as const) : ('auto' as const) } : {}),
     // Migration: 'balanced' was the default (not a choice) and capped 240 Hz screens at 60 fps.
     ...(parsed.frameRate === 'balanced' && !parsed.frameRateChosen ? { frameRate: 'auto' as const } : {}),
+    // Teams are clubs: a saved national-team code (from the game this one is based on) becomes the default club.
+    ...(clubByCode(parsed.homeTeam) ? {} : { homeTeam: DEFAULT_SETTINGS.homeTeam }),
+    ...(clubByCode(parsed.awayTeam) && parsed.awayTeam !== parsed.homeTeam ? {} : { awayTeam: parsed.homeTeam === 'AQU' ? 'LUP' : 'AQU' }),
   };
 }
 

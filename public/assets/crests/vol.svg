@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90" width="120" height="90">
+<rect width="120" height="90" fill="#cbd5e1"/><rect x="0" y="0" width="22" height="90" fill="#ea580c"/><rect x="98" y="0" width="22" height="90" fill="#ea580c"/>
+<circle cx="60" cy="45" r="27" fill="#111827" stroke="#ea580c" stroke-width="4"/>
+<text x="60" y="53.5" text-anchor="middle" font-family="Inter, Arial, Helvetica, sans-serif" font-weight="800" font-size="23" fill="#ffffff">VOL</text>
+</svg>

@@ -10,12 +10,13 @@
 
 import * as THREE from 'three';
 import { Match, MatchOptions } from '../sim/match';
-import { GameMode, SIM_DT } from '../sim/config';
+import { GameMode, PERIODS, SIM_DT } from '../sim/config';
 import { BRAND } from '../brand';
 import { loadProgress, recordCupMilestone, recordMatch, recordTutorialCompleted, saveProgress, summariseMatch, type PlayerProgress } from './progress';
 import { achievementById, type AchievementId } from './achievements';
 import { TeamIdentity } from '../sim/teams';
-import { NATIONS, nationByCode } from '../sim/nations';
+import { CLUBS, clubByCode } from '../sim/clubs';
+import { DIFFICULTY_LABEL, FORMAT_LABEL, matchClock } from '../ui/labels';
 import { chargeToPower, consumeEdges } from '../sim/human';
 import { pickPassTarget } from '../sim/ai/evaluate';
 import { DecisionInfo, TeamBrain } from '../sim/ai/teamBrain';
@@ -67,7 +68,7 @@ export class Game implements UIHost {
   private ui: UI;
   private match: Match | null = null;
   private view: MatchView | null = null;
-  private clubs: [TeamIdentity, TeamIdentity] = [NATIONS[0], NATIONS[1]];
+  private clubs: [TeamIdentity, TeamIdentity] = [CLUBS[0], CLUBS[1]];
   private characters: CharacterAssets | null = null;
   private surface: SurfaceTextures | null = null;
   private mode: GameMode = 'match';
@@ -143,7 +144,7 @@ export class Game implements UIHost {
 
   async init(): Promise<void> {
     try {
-      this.ui.setLoading(0.1, 'Initialising graphics…');
+      this.ui.setLoading(0.1, 'Preparo la grafica…');
       await nextFrame();
       this.renderer = new Renderer(this.container);
       // First launch: pick quality / frame-rate defaults for this device (players can change them).
@@ -195,11 +196,11 @@ export class Game implements UIHost {
         pixelRatio: this.renderer.renderer.getPixelRatio(),
       });
       this.input.onUI((c) => this.onUICommand(c));
-      this.ui.setLoading(0.2, 'Loading players…');
+      this.ui.setLoading(0.2, 'Arrivano i giocatori…');
       // The site's optional presentation extras, fetched alongside the assets (never blocks for long).
       const siteConfig = loadSiteConfig(import.meta.env?.BASE_URL ?? './');
       try {
-        this.characters = await loadCharacterAssets((f) => this.ui.setLoading(0.2 + f * 0.2, 'Loading players…'));
+        this.characters = await loadCharacterAssets((f) => this.ui.setLoading(0.2 + f * 0.2, 'Arrivano i giocatori…'));
       } catch (err) {
         // Fall back to the procedural players rather than failing to start.
         console.warn('Character assets unavailable, using procedural players:', err);
@@ -212,18 +213,18 @@ export class Game implements UIHost {
       }
       this.siteConfig = await siteConfig;
       setSiteBoardPanels(this.siteConfig.boardPanels);
-      this.ui.setLoading(0.45, 'Building the stadium…');
+      this.ui.setLoading(0.45, 'Costruisco lo stadio…');
       await nextFrame();
       this.buildMatch(
         { mode: 'match', format: '5v5', difficulty: 'medium', duration: 99999, aiOnly: true, replays: false, seed: Date.now() % 100000 },
         this.attractTeams(),
         true,
       );
-      this.ui.setLoading(0.8, 'Rolling out the pitch…');
+      this.ui.setLoading(0.8, 'Preparo il campo…');
       await nextFrame();
       // Warm up: compile shaders and run a few sim steps.
       this.renderer.renderer.compile(this.renderer.scene, this.cam.camera);
-      this.ui.setLoading(1, 'Ready');
+      this.ui.setLoading(1, 'Pronti');
       await nextFrame();
     } catch (err) {
       console.error(err);
@@ -408,7 +409,8 @@ export class Game implements UIHost {
       mode,
       format: s.format,
       difficulty: s.difficulty,
-      duration: s.minutes * 60,
+      duration: s.minutes * 60 * PERIODS[s.format],
+      periods: PERIODS[s.format],
       replays: s.replays,
       autoSwitch: s.autoSwitch,
       seed: Math.floor(Math.random() * 1e9),
@@ -443,7 +445,7 @@ export class Game implements UIHost {
     this.ui.hide();
     this.ui.clearPauseContext();
     this.ui.clearBanner();
-    this.buildMatch(opts, this.launchTeams ?? [nationByCode(this.settings.homeTeam) ?? NATIONS[0], nationByCode(this.settings.awayTeam) ?? NATIONS[1]], false);
+    this.buildMatch(opts, this.launchTeams ?? [clubByCode(this.settings.homeTeam) ?? CLUBS[0], clubByCode(this.settings.awayTeam) ?? CLUBS[1]], false);
     this.matchId = opts.mode === 'match' || opts.mode === 'penalties' ? `${Date.now().toString(36)}-${opts.seed}` : null;
     this.state = 'playing';
     this.input.gameplayActive = true;
@@ -453,9 +455,9 @@ export class Game implements UIHost {
     this.audio.setCrowdIntensity(0.35);
     if (opts.mode === 'match') {
       this.audio.whistle('short');
-      this.ui.banner(`${this.clubs[0].name} v ${this.clubs[1].name}`, `${opts.format} · ${cap(opts.difficulty)}`, 'info', 3);
+      this.ui.banner(`${this.clubs[0].name} - ${this.clubs[1].name}`, `${FORMAT_LABEL[opts.format]} · ${DIFFICULTY_LABEL[opts.difficulty]}`, 'info', 3);
     } else if (opts.mode === 'practice') {
-      this.ui.banner('Practice', 'Free play — no clock', 'info', 2.5);
+      this.ui.banner('Allenamento', 'Gioco libero, senza tempo', 'info', 2.5);
     }
     this.renderer.canvas.focus?.();
   }
@@ -522,7 +524,7 @@ export class Game implements UIHost {
   /** Starts a new cup with the player's team and current match settings, and saves it. */
   startCup(format: CupFormat): void {
     const s = this.settings;
-    const catalogue = NATIONS.map((n) => ({ code: n.short, region: n.region ?? 'Other' }));
+    const catalogue = CLUBS.map((n) => ({ code: n.short, region: n.region ?? 'Altro' }));
     const t = createTournament({
       catalogue,
       team: s.homeTeam,
@@ -551,8 +553,8 @@ export class Game implements UIHost {
     const f = t ? nextPlayerFixture(t) : null;
     if (!t || !f) return;
     const home = f.home === t.team;
-    const mine = nationByCode(t.team),
-      opp = nationByCode(home ? f.away : f.home);
+    const mine = clubByCode(t.team),
+      opp = clubByCode(home ? f.away : f.home);
     if (!mine || !opp) return;
     const shootout = this.cupMatch?.fixtureId === f.id && this.cupMatch.regulation !== null;
     this.cupMatch = { fixtureId: f.id, home, regulation: shootout ? this.cupMatch!.regulation : null };
@@ -564,7 +566,8 @@ export class Game implements UIHost {
       mode: shootout ? 'penalties' : 'match',
       format: t.settings.format,
       difficulty: t.settings.difficulty,
-      duration: t.settings.minutes * 60,
+      duration: t.settings.minutes * 60 * PERIODS[t.settings.format],
+      periods: PERIODS[t.settings.format],
       replays: this.settings.replays,
       autoSwitch: this.settings.autoSwitch,
       seed: Math.floor(Math.random() * 1e9),
@@ -583,7 +586,7 @@ export class Game implements UIHost {
     const ours: [number, number] = [m.score[0], m.score[1]]; // the player's team is always side 0
     if (this.mode === 'match' && f.stage !== 'group' && ours[0] === ours[1]) {
       c.regulation = ours;
-      return { next: 'penalties', note: 'Level at full time: a penalty shootout decides who goes through.' };
+      return { next: 'penalties', note: 'Parità alla fine: i rigori decidono chi passa il turno.' };
     }
     const regulation = this.mode === 'penalties' && c.regulation ? c.regulation : ours;
     const kicks = this.mode === 'penalties' ? ours : null;
@@ -607,13 +610,13 @@ export class Game implements UIHost {
       unlocked.push(...r.unlocked.map((id) => achievementById(id).name));
     }
     if (milestones.length) saveProgress(this.progress);
-    const teamName = (code: string) => nationByCode(code)?.name ?? code;
+    const teamName = (code: string) => clubByCode(code)?.name ?? code;
     const note =
       finish === 'champion'
-        ? `Champions! ${teamName(t2.team)} win the ${BRAND.tournamentName}.`
+        ? `Campioni! ${teamName(t2.team)} vince il ${BRAND.tournamentName}.`
         : next
-          ? `Next: ${fixtureLabel(next)} v ${teamName(next.home === t2.team ? next.away : next.home)}.`
-          : `${teamName(t2.team)} are out. ${champ ? `${teamName(champ)} won the cup.` : ''}`;
+          ? `Prossima: ${fixtureLabel(next)} contro ${teamName(next.home === t2.team ? next.away : next.home)}.`
+          : `${teamName(t2.team)} è eliminata. ${champ ? `Il torneo lo vince ${teamName(champ)}.` : ''}`;
     return { next: 'hub', note };
   }
 
@@ -623,7 +626,7 @@ export class Game implements UIHost {
     this.ui.clearBanner();
     this.input.gameplayActive = false;
     this.buildMatch(
-      { mode: 'match', format: '5v5', difficulty: 'medium', duration: 99999, aiOnly: true, replays: false, seed: Date.now() % 100000 },
+      { mode: 'match', format: '9v9', difficulty: 'medium', duration: 99999, aiOnly: true, replays: false, seed: Date.now() % 100000 },
       this.attractTeams(),
       true,
     );
@@ -757,7 +760,7 @@ export class Game implements UIHost {
     this.settings.camera = order[(order.indexOf(this.settings.camera) + 1) % order.length];
     this.cam.mode = this.settings.camera;
     saveSettings(this.settings);
-    this.ui.toast(`Camera: ${cap(this.settings.camera)}`, 1.5);
+    this.ui.toast(`Telecamera: ${{ broadcast: 'TV', dynamic: 'Dinamica', tactical: 'Tattica' }[this.settings.camera]}`, 1.5);
   }
 
   // ---------------------------------------------------------------------------
@@ -849,8 +852,8 @@ export class Game implements UIHost {
       this.view?.celebration.burst(goalX, c);
       if (this.mode !== 'penalties') {
         const scorer = e.scorerId !== null ? m.world.players[e.scorerId] : null;
-        const sub = scorer ? `${scorer.name}${e.ownGoal ? ' (o.g.)' : ''} · ${Math.floor(m.minute)}'` : undefined;
-        this.ui.banner('GOAL!', sub, 'goal', 3.0);
+        const sub = scorer ? `${scorer.name}${e.ownGoal ? ' (autogol)' : ''} · ${Math.floor(m.minute)}'` : undefined;
+        this.ui.banner('GOL!', sub, 'goal', 3.0);
         this.celebrateTimer = 3.0;
         if (m.replayWorthy) this.pendingReplay = { at: this.time + REPLAY_AFTER };
         this.cam.cinematic = { kind: 'celebrate', t: 0 };
@@ -903,7 +906,7 @@ export class Game implements UIHost {
     const r = recordTutorialCompleted(this.progress, new Date());
     this.progress = r.progress;
     saveProgress(this.progress);
-    for (const id of r.unlocked) this.ui.banner('Achievement unlocked', achievementById(id).name, 'info', 4);
+    for (const id of r.unlocked) this.ui.banner('Obiettivo sbloccato', achievementById(id).name, 'info', 4);
   }
 
   private labelPos = new THREE.Vector3();
@@ -937,12 +940,12 @@ export class Game implements UIHost {
     return Math.max(-1, Math.min(1, v.x)) * 0.6;
   }
   private panTmp = new THREE.Vector3();
-  /** Two random national teams for the menu's background match. */
+  /** Two random clubs for the menu's background match. */
   private attractTeams(): [TeamIdentity, TeamIdentity] {
-    const a = Math.floor(Math.random() * NATIONS.length);
-    let b = Math.floor(Math.random() * (NATIONS.length - 1));
+    const a = Math.floor(Math.random() * CLUBS.length);
+    let b = Math.floor(Math.random() * (CLUBS.length - 1));
     if (b >= a) b++;
-    return [NATIONS[a], NATIONS[b]];
+    return [CLUBS[a], CLUBS[b]];
   }
 
   // ---------------------------------------------------------------------------
@@ -1492,11 +1495,11 @@ export class Game implements UIHost {
     let power: { label: string; value: number } | null = null;
     if (this.mode === 'penalties') {
       if (m.phase === 'penReady' && m.restart?.team === 0 && b.shoot.down)
-        power = { label: m.penPower > 0.85 ? 'Power — too much risks blazing it over!' : 'Power (60–80% is ideal)', value: m.penPower };
+        power = { label: m.penPower > 0.85 ? 'Potenza: troppa e la palla vola alta!' : 'Potenza (ideale 60–80%)', value: m.penPower };
     } else if (h && !this.replay) {
       const charging = (['shoot', 'pass', 'through', 'lob'] as const).find((k) => b[k].down && b[k].held > 0.08);
       if (charging) {
-        const labels = { shoot: 'Shot power', pass: 'Pass', through: 'Through ball', lob: 'Lob / cross' };
+        const labels = { shoot: 'Potenza del tiro', pass: 'Passaggio', through: 'Filtrante', lob: 'Pallonetto / cross' };
         power = { label: labels[charging], value: chargeToPower(b[charging].held, charging === 'shoot' ? 0.2 : 0.1) };
       }
     }
@@ -1504,31 +1507,36 @@ export class Game implements UIHost {
     const k = (a: keyof Settings['bindings']) => bindHtml(s, a);
     if (this.mode === 'penalties') {
       if (m.phase === 'penReady' && m.restart?.team === 0)
-        hint = `Aim with ${k('left')}${k('right')} ${k('up')}${k('down')} (outside the frame misses) · hold ${k('shoot')} for power, release to shoot`;
+        hint = `Mira con ${k('left')}${k('right')} ${k('up')}${k('down')} (fuori dallo specchio è sbagliato) · tieni ${k('shoot')} per la potenza, rilascia per tirare`;
       if (m.restart?.team === 1) {
         // Keeper cues: timing only — never where the ball is going. Watch the run-up for the side.
         const info = m.penaltyInfo();
-        const dive = `${k('left')}/${k('right')} + any action button`;
-        if (m.phase === 'penReady') hint = `You're in goal · watch the shooter's run-up, then dive with ${dive}`;
-        else if (m.phase === 'penRunup') hint = info.timeToStrike < 0.35 ? `<b class="cue">Get ready…</b> ${dive}` : `Watch the run-up · dive with ${dive}`;
-        else if (m.phase === 'penFlight' && m.phaseTime < 0.35) hint = `<b class="cue now">DIVE!</b>`;
+        const dive = `${k('left')}/${k('right')} + un tasto azione`;
+        if (m.phase === 'penReady') hint = `Sei in porta · guarda la rincorsa, poi tuffati con ${dive}`;
+        else if (m.phase === 'penRunup') hint = info.timeToStrike < 0.35 ? `<b class="cue">Preparati…</b> ${dive}` : `Guarda la rincorsa · tuffati con ${dive}`;
+        else if (m.phase === 'penFlight' && m.phaseTime < 0.35) hint = `<b class="cue now">TUFFATI!</b>`;
       }
     } else if ((m.phase === 'restart' || m.phase === 'kickoff') && h && m.restart?.takerId === h.id) {
-      const what = { kickoff: 'Kick-off', throwIn: 'Throw-in', corner: 'Corner', goalKick: 'Goal kick', freeKick: 'Free kick', penalty: 'Penalty' }[
-        m.restart.type
-      ];
+      const what = {
+        kickoff: "Calcio d'inizio",
+        throwIn: 'Rimessa laterale',
+        corner: "Calcio d'angolo",
+        goalKick: 'Rimessa dal fondo',
+        freeKick: 'Punizione',
+        penalty: 'Rigore',
+      }[m.restart.type];
       // Only name controls this scheme has (touch has no lob while attacking, for example).
       const opt = (a: keyof Settings['bindings'], label: string) => (controlAvailable(s, a) ? [`${k(a)} ${label}`] : []);
       const options =
         m.restart.type === 'penalty' || m.restart.type === 'freeKick'
-          ? [...opt('shoot', 'shoot'), ...opt('pass', 'pass'), ...opt('lob', 'cross')]
-          : [...opt('pass', 'pass'), ...opt('lob', 'lob'), ...(m.restart.type === 'kickoff' ? [] : opt('through', 'through'))];
+          ? [...opt('shoot', 'tiro'), ...opt('pass', 'passaggio'), ...opt('lob', 'cross')]
+          : [...opt('pass', 'passaggio'), ...opt('lob', 'pallonetto'), ...(m.restart.type === 'kickoff' ? [] : opt('through', 'filtrante'))];
       hint = `${what} — ${options.join(' · ')}`;
     } else if (this.mode === 'practice' && !this.tutorial) {
-      hint = controlAvailable(s, 'reset') ? `Practice · ${k('reset')} reset ball · ${k('pause')} menu` : `Practice · ${k('pause')} menu`;
+      hint = controlAvailable(s, 'reset') ? `Allenamento · ${k('reset')} rimetti la palla · ${k('pause')} menu` : `Allenamento · ${k('pause')} menu`;
     }
-    const clock = this.mode === 'match' ? `${String(Math.floor(m.minute)).padStart(2, '0')}'` : this.mode === 'practice' ? 'PRACTICE' : 'PENS';
-    const roleNames: Record<string, string> = { GK: 'Goalkeeper', DEF: 'Defender', MID: 'Midfielder', FWD: 'Forward' };
+    const clock = this.mode === 'match' ? matchClock(m) : this.mode === 'practice' ? 'ALLENAMENTO' : 'RIGORI';
+    const roleNames: Record<string, string> = { GK: 'Portiere', DEF: 'Difensore', MID: 'Centrocampista', FWD: 'Attaccante' };
     // FPS readout (opt-in with ?fps).
     this.ui.updateHud({
       teams: this.clubs,
@@ -1648,7 +1656,7 @@ export class Game implements UIHost {
           saveSettings(this.settings);
         }
       } else if (d.direction === 'down' && this.state === 'playing') {
-        this.ui.toast(`Graphics lowered to ${LADDER[a.state.level].name} to keep the game smooth`, 3);
+        this.ui.toast(`Grafica abbassata a ${LADDER[a.state.level].name} per restare fluida`, 3);
       }
     }
   }
@@ -1696,7 +1704,3 @@ const PITCH_PLACEHOLDER = {
   cornerArcRadius: 1,
   postRadius: 0.06,
 };
-
-function cap(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}

@@ -93,7 +93,7 @@ describe('tutorial', () => {
     for (let i = 0; i < 60 * 2; i++) frame(m, t, input);
     expect(t.recoveries.length).toBe(0); // 2 s: still normal play
     for (let i = 0; i < 60 * 4; i++) frame(m, t, input);
-    expect(t.recoveries.some((r) => /ball returned/.test(r))).toBe(true);
+    expect(t.recoveries.some((r) => /la palla torna a te/.test(r))).toBe(true);
     const d = Math.hypot(w.ball.pos.x - m.human!.pos.x, w.ball.pos.z - m.human!.pos.z);
     expect(d).toBeLessThan(2);
   });
@@ -104,7 +104,7 @@ describe('tutorial', () => {
     m.world.restrictTouchTo = -1;
     frame(m, t, input);
     expect(m.world.restrictTouchTo).toBe(null);
-    expect(t.recoveries.some((r) => /ball released/.test(r))).toBe(true);
+    expect(t.recoveries.some((r) => /palla liberata/.test(r))).toBe(true);
     m.phase = 'stoppage';
     for (let i = 0; i < 60 * 4; i++) frame(m, t, input);
     expect(m.phase).toBe('playing');
@@ -117,7 +117,7 @@ describe('tutorial', () => {
     h.fooled = 30; // e.g. stuck in a wrong-footed state far longer than normal
     input.move.x = 1;
     for (let i = 0; i < 60 * 2.2; i++) frame(m, t, input);
-    expect(t.recoveries.some((r) => /player freed/.test(r))).toBe(true);
+    expect(t.recoveries.some((r) => /giocatore liberato/.test(r))).toBe(true);
     expect(h.fooled).toBe(0);
   });
 
@@ -126,13 +126,13 @@ describe('tutorial', () => {
     t.handle('skip');
     t.handle('skip');
     t.handle('skip'); // → Shooting
-    expect(t.title()).toMatch(/Shooting/);
+    expect(t.title()).toMatch(/Tiro/);
     m.events.emit('humanKick', { playerId: m.humanId!, kind: 'shot' });
     const input = emptyInput();
     for (let i = 0; i < 90; i++) frame(m, t, input);
-    expect(t.title()).toMatch(/Score/);
+    expect(t.title()).toMatch(/Segna/);
     for (let i = 0; i < 120; i++) frame(m, t, input); // no goal → stays on Score
-    expect(t.title()).toMatch(/Score/);
+    expect(t.title()).toMatch(/Segna/);
   });
 
   it('a pass counts even though control moves to the receiver', () => {
@@ -150,7 +150,7 @@ describe('tutorial', () => {
     input.buttons.pass.held = 0.1;
     for (let i = 0; i < 100; i++) frame(m, t, input);
     expect(m.humanId).not.toBe(before);
-    expect(t.title()).toMatch(/Shooting/);
+    expect(t.title()).toMatch(/Tiro/);
   });
 
   it('retry / skip / restart move between steps and reset the step state', () => {
@@ -253,9 +253,9 @@ describe('tutorial: playtest regressions (lost possession, camera, switching, in
     w.clearPossession();
     w.ball.reset(h.pos.x - 10 * w.attackDir(0), h.pos.z);
     for (let i = 0; i < 60 * 3; i++) frame(m, t, input);
-    expect(lastText(shown)).toMatch(/The ball is over there: run to it, or press <kbd>R<\/kbd> to bring it back/);
+    expect(lastText(shown)).toMatch(/La palla è laggiù: corri a prenderla, o premi <kbd>R<\/kbd> per riportarla/);
     for (let i = 0; i < 60 * 7; i++) frame(m, t, input);
-    expect(t.recoveries.some((r) => /Passing: ball returned/.test(r))).toBe(true);
+    expect(t.recoveries.some((r) => /Passaggio: la palla torna a te/.test(r))).toBe(true);
     expect(Math.hypot(w.ball.pos.x - m.human!.pos.x, w.ball.pos.z - m.human!.pos.z)).toBeLessThan(2);
     // …and the lesson can still be completed, once the player has the returned ball under control.
     for (let i = 0; i < 60 && m.world.controllerId !== m.humanId; i++) frame(m, t, input);
@@ -266,7 +266,7 @@ describe('tutorial: playtest regressions (lost possession, camera, switching, in
     input.buttons.pass.released = true;
     input.buttons.pass.held = 0.1;
     for (let i = 0; i < 120; i++) frame(m, t, input);
-    expect(t.title()).toMatch(/Shooting/);
+    expect(t.title()).toMatch(/Tiro/);
   });
 
   it('an unexpected goal during a lesson resumes play with the ball at the player’s feet, on the same lesson', () => {
@@ -277,7 +277,7 @@ describe('tutorial: playtest regressions (lost possession, camera, switching, in
     m.world.ball.reset(m.world.attackDir(0) * (m.pitch.length / 2 + 0.6), 0);
     for (let i = 0; i < 60 * 10; i++) frame(m, t, input);
     expect(m.phase).toBe('playing');
-    expect(t.title()).toMatch(/Passing/);
+    expect(t.title()).toMatch(/Passaggio/);
     expect(m.world.restrictTouchTo).toBe(null);
     const h = m.human!;
     expect(Math.hypot(m.world.ball.pos.x - h.pos.x, m.world.ball.pos.z - h.pos.z)).toBeLessThan(3);
@@ -297,8 +297,8 @@ describe('tutorial: playtest regressions (lost possession, camera, switching, in
 
   it('touch: lessons and instructions only use controls a touch screen has', () => {
     const { t, shown } = setup(1, 'touch');
-    expect(t.steps.map((s) => s.name)).toEqual(['Movement', 'Sprint', 'Passing', 'Shooting', 'Score!']); // no skill button on touch
-    expect(t.title()).toBe('Step 1 / 5 · Movement');
+    expect(t.steps.map((s) => s.name)).toEqual(['Movimento', 'Scatto', 'Passaggio', 'Tiro', 'Segna!']); // no skill button on touch
+    expect(t.title()).toBe('Passo 1 di 5 · Movimento');
     expect(lastText(shown)).toMatch(/Joystick/);
     for (let i = 0; i < t.steps.length; i++) {
       const text = lastText(shown);
@@ -306,7 +306,7 @@ describe('tutorial: playtest regressions (lost possession, camera, switching, in
       t.handle('skip');
     }
     expect(t.finished).toBe(true);
-    expect(lastText(shown)).toMatch(/Tackle, Switch and Slide/);
+    expect(lastText(shown)).toMatch(/Contrasto, Cambia e Scivolata/);
   });
 
   it('touch: without a reset button, a lost ball is returned automatically and the hint says so', () => {
@@ -319,9 +319,9 @@ describe('tutorial: playtest regressions (lost possession, camera, switching, in
     m.world.clearPossession();
     m.world.ball.reset(h.pos.x - 10 * m.world.attackDir(0), h.pos.z);
     for (let i = 0; i < 60 * 3; i++) frame(m, t, input);
-    expect(lastText(shown)).toMatch(/It comes back to you if it stays out of reach/);
+    expect(lastText(shown)).toMatch(/Se resta lontana torna da te/);
     for (let i = 0; i < 60 * 3; i++) frame(m, t, input);
-    expect(t.recoveries.some((r) => /ball returned/.test(r))).toBe(true);
+    expect(t.recoveries.some((r) => /la palla torna a te/.test(r))).toBe(true);
   });
 
   it('changing input method mid-lesson redraws the instructions with the new controls', () => {
@@ -338,7 +338,7 @@ describe('tutorial: playtest regressions (lost possession, camera, switching, in
   it('switching to touch on the skill lesson moves on, because touch has no skill button', () => {
     const { t, settings } = setup();
     for (let i = 0; i < 5; i++) t.handle('skip'); // Skill move
-    expect(t.title()).toMatch(/Skill move/);
+    expect(t.title()).toMatch(/Dribbling speciale/);
     settings.controlScheme = 'touch';
     t.update(1 / 60, emptyInput());
     expect(t.finished).toBe(true);
