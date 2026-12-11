@@ -3038,3 +3038,95 @@ a:focus-visible {
     transform-origin: bottom left;
   }
 }
+
+/* ---------- SOCCER U13: compact scoreboard on phones and tablets ----------
+   On a small screen the full-size scoreboard and the player card under it covered the players at the
+   top of the pitch. Touch screens get a slimmer scoreboard in the corner, and the player card becomes a
+   single line just below it. */
+body.touch-ui .scoreboard {
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  left: calc(10px + env(safe-area-inset-left, 0px));
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.45));
+  animation: none;
+}
+body.touch-ui .scoreboard > div {
+  height: 30px;
+  padding: 0 8px;
+}
+body.touch-ui .scoreboard > div:not(.score) {
+  background: rgba(15, 23, 42, 0.72);
+}
+body.touch-ui .scoreboard .team {
+  gap: 5px;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+}
+body.touch-ui .scoreboard .team .swatch {
+  display: none;
+}
+body.touch-ui .scoreboard .sb-flag {
+  width: 20px;
+}
+body.touch-ui .scoreboard .score {
+  font-size: 16px;
+  min-width: 58px;
+  gap: 6px;
+}
+body.touch-ui .scoreboard .clock {
+  font-size: 13px;
+  min-width: 56px;
+}
+body.touch-ui .player-card {
+  top: calc(44px + env(safe-area-inset-top, 0px));
+  left: calc(10px + env(safe-area-inset-left, 0px));
+  padding: 3px 8px;
+  background: rgba(15, 23, 42, 0.62);
+}
+body.touch-ui .player-card .prole {
+  display: none;
+}
+body.touch-ui .player-card .pname {
+  font-size: 12px;
+}
+body.touch-ui .player-card .stamina {
+  margin-top: 3px;
+  height: 3px;
+}
+/* Phones held sideways: smaller still. */
+@media (max-height: 500px) {
+  body.touch-ui .scoreboard > div {
+    height: 24px;
+    padding: 0 6px;
+  }
+  body.touch-ui .scoreboard .team {
+    font-size: 11px;
+  }
+  body.touch-ui .scoreboard .sb-flag {
+    width: 16px;
+  }
+  body.touch-ui .scoreboard .score {
+    font-size: 14px;
+    min-width: 46px;
+  }
+  body.touch-ui .scoreboard .clock {
+    font-size: 11px;
+    min-width: 46px;
+  }
+  body.touch-ui .player-card {
+    top: calc(36px + env(safe-area-inset-top, 0px));
+    max-width: 30vw;
+  }
+  body.touch-ui .player-card .pname {
+    font-size: 11px;
+  }
+  /* The minimap sits under the pause button on the right. */
+  body.touch-ui .minimap {
+    top: calc(44px + env(safe-area-inset-top, 0px));
+  }
+  .touch-pause {
+    width: 32px;
+    height: 32px;
+    top: calc(6px + env(safe-area-inset-top, 0px));
+    font-size: 12px;
+  }
+}

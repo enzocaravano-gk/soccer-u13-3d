@@ -19,6 +19,8 @@ Add entries under **Unreleased** as part of your pull request. The maintainer mo
 - **8-team cup** (`mini8`): two groups of four, semi-finals and a final. The default cup.
 - **My squad (La mia rosa)**: 13 players (9 starters, 4 substitutes) with name, number, role and six abilities (pace, shooting, passing, dribbling, defending, goalkeeping), with 60 points to spread per player. Abilities change speed, shot power and accuracy, passing accuracy, tackles, interceptions and the keeper's reactions and dives; computer clubs have their own fixed rosters. The roster is saved in the browser and included in saved-data exports.
 - **Touch controls**: TIRA (hold for power), PASSA (tap to pass, hold to cross; the longer the hold, the longer the cross) and FILTRANTE (through ball). When defending they become CONTRASTO, CAMBIA and SCIVOLATA. Buttons are larger on tablets.
+- **Compact scoreboard on touch screens**: a slimmer scoreboard, a one-line player card and a smaller pause button, so they no longer cover players at the top of the pitch.
+- **Soccer U13 kits**: white with maroon (granata) trim at home, maroon with white trim away; the crest matches.
 - **Closer camera on phones and tablets**: a new *Zoom visuale* setting (Auto, Normale, Vicina, Molto vicina). Auto frames play ×1.75 closer on phones and ×1.3 on tablets, so players are big enough to follow on a small screen.
 - **Automatic publishing**: every push to `main` is tested, built and published on GitHub Pages (`.github/workflows/pages.yml`).
 - **Fictional youth clubs** with generated crests replace the national teams in menus, matches and the cup.

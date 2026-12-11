@@ -43,8 +43,9 @@ export const CLUB_SPECS: readonly ClubSpec[] = [
     code: 'U13',
     name: 'Soccer U13',
     region: 'Nord',
-    home: ['#1e6fd9', '#ffffff', '#ffffff', '#1e6fd9', 'solid', '#ffffff'],
-    away: ['#ffffff', '#1e6fd9', '#1e6fd9', '#ffffff', 'sleeves', '#1e6fd9'],
+    // Home: white with maroon (granata) trim; away: maroon with white trim.
+    home: ['#ffffff', '#7a1f2b', '#ffffff', '#ffffff', 'solid', '#7a1f2b'],
+    away: ['#7a1f2b', '#ffffff', '#7a1f2b', '#7a1f2b', 'solid', '#ffffff'],
     keeper: '#facc15',
   },
   {

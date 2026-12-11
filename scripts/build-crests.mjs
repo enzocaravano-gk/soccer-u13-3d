@@ -54,7 +54,8 @@ function pattern(name, c) {
 
 for (const club of CLUB_SPECS) {
   const [shirt, secondary, , , pat, trim] = club.home;
-  const disc = luminance(shirt) > 0.6 ? '#111827' : '#ffffff';
+  // A light shirt gets a dark roundel: the club's own dark colour when it has one, else near-black.
+  const disc = luminance(shirt) > 0.6 ? (luminance(secondary) < 0.3 ? secondary : '#111827') : '#ffffff';
   const ink = disc === '#ffffff' ? (luminance(shirt) > 0.6 ? '#111827' : shirt) : '#ffffff';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90" width="120" height="90">
 <rect width="120" height="90" fill="${shirt}"/>${pattern(pat, secondary)}
