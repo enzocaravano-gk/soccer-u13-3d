@@ -493,6 +493,17 @@ export class UI {
           ],
           'In partita premi C per cambiare telecamera.',
         ) +
+        seg(
+          'viewZoom',
+          'Zoom visuale',
+          [
+            ['auto', 'Auto'],
+            ['normal', 'Normale'],
+            ['close', 'Vicina'],
+            ['closer', 'Molto vicina'],
+          ],
+          'Quanto la telecamera si avvicina ai giocatori. Auto: più vicina su telefono e tablet.',
+        ) +
         toggle('autoSwitch', 'Cambio giocatore assistito', 'Passa da solo al difensore meglio piazzato.') +
         seg(
           'replays',
@@ -803,7 +814,7 @@ export class UI {
           <tr><td>${p('skill')}</td><td colspan="2">Dribbling speciale</td></tr>
           <tr><td>Menu · Visualizza</td><td colspan="2">Pausa · Telecamera</td></tr>
         </table>`,
-      touch: `<p class="ctl-note">Pollice sinistro: joystick (fino al bordo per lo scatto). Pollice destro: <b>Tira</b> (tieni premuto per tirare più forte) e <b>Passa</b> (un tocco: passaggio; tieni premuto: cross, più a lungo per un cross più lungo). Quando la palla ce l'hanno gli avversari diventano <b>Contrasto</b> (con il joystick al bordo: scivolata) e <b>Cambia</b> giocatore.</p>`,
+      touch: `<p class="ctl-note">Pollice sinistro: joystick (fino al bordo per lo scatto). Pollice destro: <b>Tira</b> (tieni premuto per tirare più forte), <b>Passa</b> (un tocco: passaggio; tieni premuto: cross, più a lungo per un cross più lungo) e <b>Filtrante</b> (passaggio nello spazio). Quando la palla ce l'hanno gli avversari diventano <b>Contrasto</b>, <b>Cambia</b> giocatore e <b>Scivolata</b>.</p>`,
     };
     const keyTable = `<table class="ctl">
           <tr><th scope="col">Tasto</th><th scope="col">In attacco</th><th scope="col">In difesa</th></tr>
@@ -1740,6 +1751,7 @@ const TOUCH_LABELS: Partial<Record<KeyAction, string>> = {
   sprint: 'Joystick fino al bordo',
   shoot: 'Tira',
   pass: 'Passa',
+  through: 'Filtrante',
   tackle: 'Contrasto',
   switch: 'Cambia',
   pause: '❚❚',

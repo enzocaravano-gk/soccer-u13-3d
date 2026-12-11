@@ -18,7 +18,8 @@ Add entries under **Unreleased** as part of your pull request. The maintainer mo
 - **Matches in four quarters** for 9-a-side: the length setting is one period (2 minutes by default), the scoreboard shows the period and the time left, and kick-offs alternate.
 - **8-team cup** (`mini8`): two groups of four, semi-finals and a final. The default cup.
 - **My squad (La mia rosa)**: 13 players (9 starters, 4 substitutes) with name, number, role and six abilities (pace, shooting, passing, dribbling, defending, goalkeeping), with 60 points to spread per player. Abilities change speed, shot power and accuracy, passing accuracy, tackles, interceptions and the keeper's reactions and dives; computer clubs have their own fixed rosters. The roster is saved in the browser and included in saved-data exports.
-- **Two-button touch controls**: TIRA (hold for power) and PASSA (tap to pass, hold to cross; the longer the hold, the longer the cross). When defending they become CONTRASTO (a slide with the joystick at the rim) and CAMBIA.
+- **Touch controls**: TIRA (hold for power), PASSA (tap to pass, hold to cross; the longer the hold, the longer the cross) and FILTRANTE (through ball). When defending they become CONTRASTO, CAMBIA and SCIVOLATA. Buttons are larger on tablets.
+- **Closer camera on phones and tablets**: a new *Zoom visuale* setting (Auto, Normale, Vicina, Molto vicina). Auto frames play ×1.75 closer on phones and ×1.3 on tablets, so players are big enough to follow on a small screen.
 - **Automatic publishing**: every push to `main` is tested, built and published on GitHub Pages (`.github/workflows/pages.yml`).
 - **Fictional youth clubs** with generated crests replace the national teams in menus, matches and the cup.
 

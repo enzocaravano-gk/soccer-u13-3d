@@ -1670,20 +1670,29 @@ body {
 .tb small:empty {
   display: none;
 }
-/* SOCCER U13: two big buttons, TIRA on the outside (under the thumb), PASSA up and to the left of it. */
+/* Three buttons in an arc around the thumb: TIRA (biggest) bottom right, PASSA to its left, FILTRANTE above. */
 .tb-a {
-  width: 100px;
-  height: 100px;
+  width: 96px;
+  height: 96px;
   right: 0;
   bottom: 0;
   background: rgba(220, 38, 38, 0.75);
 }
 .tb-b {
-  width: 92px;
-  height: 92px;
-  right: 112px;
-  bottom: 38px;
+  width: 86px;
+  height: 86px;
+  right: 108px;
+  bottom: 6px;
   background: rgba(37, 99, 235, 0.75);
+}
+.tb-c {
+  width: 80px;
+  height: 80px;
+  right: 24px;
+  bottom: 108px;
+  background: rgba(22, 163, 74, 0.75);
+  font-size: 11px;
+  letter-spacing: -0.01em;
 }
 .tb-b.cross {
   background: rgba(234, 179, 8, 0.85);
@@ -2299,7 +2308,11 @@ a:focus-visible {
 }
 .touch.left-handed .tb-b {
   right: auto;
-  left: 112px;
+  left: 108px;
+}
+.touch.left-handed .tb-c {
+  right: auto;
+  left: 24px;
 }
 .touch.left-handed .touch-stick-zone {
   left: 50%;
@@ -3014,4 +3027,14 @@ a:focus-visible {
 .roster-row,
 .roster-sep {
   flex-shrink: 0;
+}
+/* Tablets: bigger screen, bigger thumbs' targets (unless the player chose a size in the settings). */
+@media (min-height: 600px) and (min-width: 700px) {
+  .touch:not(.size-small):not(.size-large) .touch-buttons {
+    transform: scale(1.2);
+    transform-origin: bottom right;
+  }
+  .touch.left-handed:not(.size-small):not(.size-large) .touch-buttons {
+    transform-origin: bottom left;
+  }
 }

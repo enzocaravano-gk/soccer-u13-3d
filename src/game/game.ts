@@ -39,7 +39,7 @@ import { MinimapData, UI, UIHost, bindHtml, controlAvailable } from '../ui/ui';
 import { FixedStepClock, Frame, REFRESH_FALLBACK_DT, RefreshEstimate, ReplayBuffer, autoFrameSteps, estimateRefresh, frameIntervalFor } from './frames';
 import { AdaptiveController, AdaptiveOptions, LADDER, levelIndexFor } from './adaptive';
 import { ReplayDirector } from './replay';
-import { CameraMode, Quality, Settings, classifyDevice, hasStoredSettings, loadSettings, profileFor, saveSettings } from './settings';
+import { CameraMode, Quality, Settings, classifyDevice, hasStoredSettings, loadSettings, profileFor, saveSettings, viewZoomFor } from './settings';
 import { Tutorial } from './tutorial';
 import { advance, champion, createTournament, nextPlayerFixture, playerFinish, recordResult, type CupFormat } from './tournament/cup';
 import { loadCupRecord, saveCupRecord, withHistory, type CupRecord } from './tournament/record';
@@ -1340,6 +1340,7 @@ export class Game implements UIHost {
     }
     const subject = m.lastScorer !== null ? view.playerPos[m.lastScorer] : null;
     tp = P.now();
+    this.cam.zoom = viewZoomFor(this.settings.viewZoom, innerWidth, innerHeight);
     this.cam.update(dt, {
       ball: view.ballPos,
       ballVel: view.ballVel,

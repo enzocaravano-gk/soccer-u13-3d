@@ -124,6 +124,11 @@ export const INTRO_LENGTH = INTRO_LINEUP + 3.4;
 export class CameraRig {
   readonly camera: THREE.PerspectiveCamera;
   mode: CameraMode = 'broadcast';
+  /**
+   * SOCCER U13: how much closer the gameplay cameras frame the action (1 = original framing). Phones and
+   * small tablets use more, so players aren't tiny on a small screen. Cinematic shots are not affected.
+   */
+  zoom = 1;
   cinematic: Cinematic | null = null;
   reduceMotion = false;
   private target = new THREE.Vector3();
@@ -428,7 +433,8 @@ export class CameraRig {
       switch (this.mode) {
         case 'broadcast': {
           this.broadcastPos(this.desiredPos);
-          look.set(clamp(this.target.x, -L2 * 0.85, L2 * 0.85), 0, this.target.z * 0.55);
+          // Zoomed in, the frame is narrower: follow the ball further towards the touchlines.
+          look.set(clamp(this.target.x, -L2 * 0.85, L2 * 0.85), 0, this.target.z * (0.55 + 0.4 * (1 - 1 / this.zoom)));
           // Dynamic zoom: tighter when the play is compact around the ball, wider when it opens up
           // or the ball is moving fast (long passes / shots stay in frame).
           const base = 36 + (p.length > 80 ? 4 : 0);
@@ -446,7 +452,7 @@ export class CameraRig {
           const speed = Math.hypot(inp.ballVel.x, inp.ballVel.z);
           const want = clamp(base - 6 + spread * 0.3 + Math.max(0, speed - 10) * 0.35, base - 6, base + 3);
           this.zoomFov += (want - this.zoomFov) * damp(this.snap ? 1e3 : 0.9, dt);
-          fov = this.tune.autoZoom ? this.zoomFov : base;
+          fov = (this.tune.autoZoom ? this.zoomFov : base) / this.zoom;
           break;
         }
         case 'dynamic': {
@@ -456,14 +462,14 @@ export class CameraRig {
           look.set(f.x + d * 7, 0.5, f.z * 0.9);
           posRate = 3.5;
           lookRate = 5;
-          fov = 50;
+          fov = 50 / Math.sqrt(this.zoom);
           break;
         }
         case 'tactical': {
           const h = 34 * scale;
           this.desiredPos.set(clamp(this.target.x, -L2 * 0.7, L2 * 0.7), h, this.target.z * 0.3 + h * 0.62);
           look.set(clamp(this.target.x, -L2 * 0.75, L2 * 0.75), 0, this.target.z * 0.6);
-          fov = 42;
+          fov = 42 / this.zoom;
           break;
         }
       }

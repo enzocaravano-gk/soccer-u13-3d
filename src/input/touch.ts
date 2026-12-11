@@ -12,9 +12,9 @@
  * Touch controls for phones and tablets — designed for thumbs rather than copied from the keyboard:
  * - Left half: a floating virtual joystick that appears where the thumb lands. Pushing it to the
  *   rim sprints (no separate sprint button).
- * - Right: two large contextual buttons (SOCCER U13). Attacking: TIRA (hold to charge) and PASSA
- *   (tap: pass; hold: cross, longer hold = longer cross). Defending: CONTRASTO (with the joystick at
- *   the rim it becomes a slide) and CAMBIA (switch player).
+ * - Right: three large contextual buttons. Attacking: TIRA (hold to charge), PASSA (SOCCER U13: tap to
+ *   pass, hold for a cross, longer hold = longer cross) and FILTRANTE (through ball, hold for a longer
+ *   one). Defending: CONTRASTO, CAMBIA (switch player) and SCIVOLATA (slide tackle).
  * - A pause button. Gestures are blocked from scrolling / zooming the page during play.
  * Same game rules as every other device: these only produce the standard InputFrame actions.
  */
@@ -56,6 +56,7 @@ export class TouchControls {
       <div class="touch-buttons">
         <button class="tb tb-a" data-slot="0"><span></span><small></small></button>
         <button class="tb tb-b" data-slot="1"><span></span><small></small></button>
+        <button class="tb tb-c" data-slot="2"><span></span><small></small></button>
       </div>
       <button class="touch-pause" aria-label="Pausa">❚❚</button>`;
     parent.appendChild(el);
@@ -188,14 +189,15 @@ export class TouchControls {
   }
 
   private actionFor(slot: number): TouchAction {
-    return (this.defending ? ['tackle', 'switch'] : ['shoot', 'pass'])[slot] as TouchAction;
+    return (this.defending ? ['tackle', 'switch', 'lob'] : ['shoot', 'pass', 'through'])[slot] as TouchAction;
   }
   private slotOf(a: TouchAction): number {
-    return ({ shoot: 0, tackle: 0, pass: 1, switch: 1, lob: 1, through: -1 } as Record<TouchAction, number>)[a];
+    // Attacking "lob" is PASSA held (a cross); defending "lob" is the Scivolata button (slide tackle).
+    return ({ shoot: 0, tackle: 0, pass: 1, switch: 1, through: 2, lob: this.defending ? 2 : 1 } as Record<TouchAction, number>)[a];
   }
   private relabel(): void {
-    const labels = this.defending ? ['Contrasto', 'Cambia'] : ['Tira', 'Passa'];
-    const subs = this.defending ? ['+ scatto: scivolata', ''] : ['tieni: più forte', 'tieni: cross'];
+    const labels = this.defending ? ['Contrasto', 'Cambia', 'Scivolata'] : ['Tira', 'Passa', 'Filtrante'];
+    const subs = this.defending ? ['', '', ''] : ['tieni: più forte', 'tieni: cross', 'nello spazio'];
     this.buttons.forEach((b, i) => {
       b.querySelector('span')!.textContent = labels[i];
       b.querySelector('small')!.textContent = subs[i];

@@ -205,6 +205,20 @@ export function bindingConflicts(bindings: Record<KeyAction, string[]>, code: st
   return (Object.keys(bindings) as KeyAction[]).filter((a) => a !== except && bindings[a].includes(code));
 }
 
+export type ViewZoom = 'auto' | 'normal' | 'close' | 'closer';
+
+/**
+ * Camera zoom for a setting and screen size. 'auto' frames play closer on small screens: a phone held
+ * sideways (short side under 500 px) ×1.75, a tablet (under 900 px) ×1.3, otherwise the original framing.
+ */
+export function viewZoomFor(z: ViewZoom, width: number, height: number): number {
+  if (z === 'normal') return 1;
+  if (z === 'close') return 1.35;
+  if (z === 'closer') return 1.75;
+  const short = Math.min(width, height);
+  return short < 500 ? 1.75 : short < 900 ? 1.3 : 1;
+}
+
 export interface Settings {
   /**
    * 'auto' (recommended): the game picks and keeps adjusting quality for this device; `quality` holds the
@@ -216,6 +230,8 @@ export interface Settings {
   adaptiveQuality: boolean;
   dynamicResolution: boolean;
   camera: CameraMode;
+  /** SOCCER U13: how close the camera frames play; 'auto' = closer on phones and tablets (see viewZoomFor). */
+  viewZoom: ViewZoom;
   timeOfDay: TimeOfDay;
   masterVolume: number;
   sfxVolume: number;
@@ -278,6 +294,7 @@ export const DEFAULT_SETTINGS: Settings = {
   adaptiveQuality: true,
   dynamicResolution: true,
   camera: 'broadcast',
+  viewZoom: 'auto',
   timeOfDay: 'night',
   masterVolume: 0.8,
   sfxVolume: 0.9,
@@ -358,6 +375,7 @@ const ALLOWED: Partial<Record<keyof Settings, readonly string[]>> = {
   timeOfDay: ['night', 'dusk', 'day'],
   quality: ['low', 'medium', 'high', 'ultra'],
   camera: ['broadcast', 'dynamic', 'tactical'],
+  viewZoom: ['auto', 'normal', 'close', 'closer'],
 };
 
 const isBindingCode = (c: unknown): boolean => typeof c === 'string' || (typeof c === 'number' && Number.isInteger(c) && c >= 0);

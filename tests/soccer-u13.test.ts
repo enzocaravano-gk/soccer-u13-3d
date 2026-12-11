@@ -36,6 +36,7 @@ import {
 } from '../src/sim/roster';
 import { Player, emptyCommand } from '../src/sim/player';
 import { applyRosterEdit, rosterHtml } from '../src/ui/rosterScreen';
+import { viewZoomFor } from '../src/game/settings';
 
 describe('9-a-side', () => {
   it('has a youth pitch between 5v5 and 11v11, nine players a side and 9-player formations', () => {
@@ -244,5 +245,15 @@ describe('La mia rosa: edits', () => {
     expect(html).toContain('&lt;img');
     expect(html).toContain('Panchina');
     expect(html).toContain('Titolari 9 su 9');
+  });
+});
+
+describe('camera zoom on small screens', () => {
+  it('auto zoom is closer on phones and tablets, and the setting can override it', () => {
+    expect(viewZoomFor('auto', 740, 360)).toBe(1.75); // phone held sideways
+    expect(viewZoomFor('auto', 1024, 768)).toBe(1.3); // tablet
+    expect(viewZoomFor('auto', 1920, 1080)).toBe(1); // desktop: original framing
+    expect(viewZoomFor('normal', 740, 360)).toBe(1);
+    expect(viewZoomFor('closer', 1920, 1080)).toBe(1.75);
   });
 });

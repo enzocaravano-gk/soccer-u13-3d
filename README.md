@@ -13,7 +13,8 @@ Gioca qui: https://enzocaravano-gk.github.io/soccer-u13-3d/
 - **Torneo U13 a 8 squadre**: 2 gironi da 4, semifinali (1ª A – 2ª B, 1ª B – 2ª A) e finale. Resta disponibile anche il torneo a 16.
 - **Squadre di club inventate** al posto delle nazionali: la tua (Soccer U13) e 15 avversarie, con maglie e stemmi generati (`scripts/build-crests.mjs`).
 - **La mia rosa**: 13 giocatori (9 titolari e 4 in panchina) con nome, numero, ruolo e 6 abilità (velocità, tiro, passaggio, dribbling, difesa, parata). Ogni giocatore ha 60 punti da distribuire, e le abilità contano davvero in partita. Anche le squadre avversarie hanno rose proprie, con forza diversa da club a club.
-- **Comandi touch a 2 pulsanti**: TIRA e PASSA (tenuto premuto: cross).
+- **Comandi touch a 3 pulsanti**: TIRA, PASSA (tenuto premuto: cross) e FILTRANTE.
+- **Visuale più vicina su telefono e tablet**: lo zoom si adatta allo schermo e si può scegliere in Impostazioni → Gioco → Zoom visuale.
 - **Interfaccia in italiano**: menu, partita, torneo, tutorial, impostazioni e comandi.
 
 ## Pubblicazione
@@ -38,7 +39,7 @@ npm run build      # versione statica in dist/
 ## Comandi
 
 - **Tastiera**: WASD o frecce per muoverti, Shift scatto, Spazio passaggio, J tiro, K filtrante, L pallonetto, Esc pausa.
-- **Telefono e tablet** (in orizzontale): joystick a sinistra (fino al bordo per lo scatto) e due pulsanti a destra. **TIRA**: tieni premuto per tirare più forte. **PASSA**: un tocco per passare, tieni premuto per il cross. In difesa diventano **CONTRASTO** (con lo scatto: scivolata) e **CAMBIA** giocatore.
+- **Telefono e tablet** (in orizzontale): joystick a sinistra (fino al bordo per lo scatto) e tre pulsanti a destra. **TIRA**: tieni premuto per tirare più forte. **PASSA**: un tocco per passare, tieni premuto per il cross. **FILTRANTE**: passaggio nello spazio. In difesa diventano **CONTRASTO**, **CAMBIA** giocatore e **SCIVOLATA**.
 - **Controller**: levetta sinistra e pulsanti, rimappabili nelle impostazioni.
 
 ## Crediti
