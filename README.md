@@ -16,9 +16,9 @@ Gioca qui: https://enzocaravano-gk.github.io/soccer-u13-3d/
 - **Comandi touch a 2 pulsanti**: TIRA e PASSA (tenuto premuto: cross).
 - **Interfaccia in italiano**: menu, partita, torneo, tutorial, impostazioni e comandi.
 
-## Prossimi passi
+## Pubblicazione
 
-1. Pubblicazione automatica a ogni aggiornamento.
+A ogni aggiornamento di `main` il workflow [Pubblica su GitHub Pages](.github/workflows/pages.yml) esegue i test, compila il gioco e lo pubblica su GitHub Pages. Se un test fallisce, la versione online resta quella precedente. Si può anche avviare a mano dalla scheda Actions di GitHub.
 
 ## Giocare in locale
 
