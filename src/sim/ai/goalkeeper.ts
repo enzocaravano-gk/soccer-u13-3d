@@ -78,7 +78,7 @@ export function thinkKeeper(
   const threat = sit.threat[g.team];
   if (threat && world.lastKick && world.lastKick.team !== g.team) {
     mem.reactTimer += dt;
-    if (mem.reactTimer >= profile.gkReaction && !mem.reacted && g.anim !== Anim.Dive) {
+    if (mem.reactTimer >= profile.gkReaction * (1 - 0.25 * g.ability.por) && !mem.reacted && g.anim !== Anim.Dive) {
       // Where will the ball be when it reaches the keeper's depth?
       let tz = threat.z,
         ty = threat.y,

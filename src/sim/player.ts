@@ -11,6 +11,7 @@
 import { MOVE, GK, PLAYER, Role, TeamId } from './config';
 import { cadence } from './gait';
 import { Vec2, angleDiff, approachAngle, clamp, hyp } from '../core/math';
+import { NEUTRAL_ABILITY, type Ability } from './roster';
 
 /** Animation/action state. Also drives the procedural animation in the renderer. */
 export enum Anim {
@@ -139,6 +140,8 @@ export class Player {
   intent = 0;
 
   humanControlled = false;
+  /** SOCCER U13 abilities as −1..1 factors (src/sim/roster.ts); all 0 = an unrated player. */
+  ability: Ability = { ...NEUTRAL_ABILITY };
   /** Sent off (Law 12): off the pitch for the rest of the match, can't touch the ball or be selected. */
   sentOff = false;
   /** Emotional state for animation: 0 neutral, 1 celebrating, 2 dejected. */
@@ -237,8 +240,8 @@ export class Player {
       const mag = Math.min(1, cmd.move.length());
       this.intent = mag;
       sprint = cmd.sprint && mag > 0.3 && this.stamina > 0.05;
-      let top = sprint ? PLAYER.sprintSpeed * (0.82 + 0.18 * Math.min(1, this.stamina * 2)) : PLAYER.runSpeed;
-      if (hasBall) top *= PLAYER.dribbleSpeedFactor;
+      let top = (sprint ? PLAYER.sprintSpeed * (0.82 + 0.18 * Math.min(1, this.stamina * 2)) : PLAYER.runSpeed) * (1 + 0.07 * this.ability.vel);
+      if (hasBall) top *= PLAYER.dribbleSpeedFactor * (1 + 0.05 * this.ability.dri);
       if (this.burst > 0) top *= 1.16;
       if (mag > 1e-3) {
         desiredX = (cmd.move.x / Math.max(mag, 1e-6)) * mag * top;
@@ -297,7 +300,7 @@ export class Player {
     const dsp = hyp(desiredX, desiredZ);
     const fooledK = this.fooled > 0 ? 0.3 : 1;
     const hu = this.humanControlled;
-    const accel = MOVE.accel * (hu ? MOVE.humanAccel : 1);
+    const accel = MOVE.accel * (hu ? MOVE.humanAccel : 1) * (1 + 0.08 * this.ability.vel);
     const decel = MOVE.decel * (hu ? MOVE.humanDecel : 1);
     if (sp < 0.6) {
       // From (near) standstill: accelerate straight towards the desired direction.

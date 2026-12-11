@@ -2723,3 +2723,295 @@ a:focus-visible {
   font-weight: 700;
   margin: 10px 0 0;
 }
+
+/* ---------- SOCCER U13: "La mia rosa" ---------- */
+.roster-screen .panel {
+  max-width: 980px;
+  width: 100%;
+}
+.roster-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.roster-head h2 {
+  margin: 0;
+}
+.roster-body {
+  display: grid;
+  grid-template-columns: minmax(230px, 1fr) minmax(0, 1.5fr);
+  gap: 16px;
+  margin: 12px 0;
+}
+.roster-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 460px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.roster-sep {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 6px 0 2px;
+}
+.roster-row {
+  display: grid;
+  grid-template-columns: 30px 1fr auto 34px;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.roster-row.on-bench {
+  opacity: 0.75;
+}
+.roster-row.sel {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  opacity: 1;
+}
+.roster-row .rnum {
+  font-weight: 800;
+  color: var(--muted);
+  text-align: right;
+}
+.roster-row .rname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.roster-screen .chip {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--line-strong);
+}
+.roster-screen .chip.role-GK {
+  background: #a16207;
+}
+.roster-screen .chip.role-DEF {
+  background: #1d4ed8;
+}
+.roster-screen .chip.role-MID {
+  background: #15803d;
+}
+.roster-screen .chip.role-FWD {
+  background: #b91c1c;
+}
+.roster-screen .ovr {
+  font-weight: 800;
+  text-align: center;
+  border-radius: 6px;
+  background: rgba(250, 204, 21, 0.15);
+  color: var(--highlight);
+  padding: 2px 0;
+}
+.roster-screen .ovr.big {
+  font-size: 22px;
+  padding: 6px 10px;
+}
+.roster-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.roster-detail .field-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+.roster-detail label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  flex: 1;
+  min-width: 0;
+}
+.roster-detail label.num {
+  flex: 0 0 72px;
+}
+.roster-detail input {
+  font: inherit;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 7px 9px;
+  width: 100%;
+}
+.role-pick,
+.roster-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.roster-starter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.roster-starter .points b {
+  color: var(--highlight);
+}
+.roster-starter .points.done b {
+  color: var(--muted);
+}
+.roster-detail .stats {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.stat-row {
+  display: grid;
+  grid-template-columns: minmax(96px, 1.2fr) 34px minmax(60px, 1fr) 30px 34px;
+  align-items: center;
+  gap: 8px;
+}
+.stat-name {
+  display: flex;
+  flex-direction: column;
+  font-weight: 700;
+  font-size: 14px;
+  min-width: 0;
+}
+.stat-name small {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stat-btn {
+  min-width: 34px;
+  padding: 4px 0;
+  font-size: 18px;
+  line-height: 1;
+}
+.stat-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line-strong);
+  overflow: hidden;
+}
+.stat-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #22c55e, #facc15);
+}
+.stat-val {
+  text-align: center;
+}
+.roster-note {
+  margin: 0;
+  color: var(--highlight);
+  font-size: 13px;
+}
+.roster-foot {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+@media (max-width: 600px) {
+  .roster-body {
+    grid-template-columns: 1fr;
+  }
+  .roster-list {
+    max-height: 190px;
+  }
+}
+@media (max-width: 760px), (max-height: 480px) {
+  .stat-name small {
+    display: none;
+  }
+}
+/* Phones held sideways: both columns side by side, everything tighter, the list scrolls on its own. */
+@media (max-height: 480px) and (min-width: 601px) {
+  .roster-screen .panel {
+    padding: 10px 14px;
+    max-height: 100vh;
+    border-radius: 0;
+  }
+  .roster-screen .panel h2 {
+    font-size: 18px;
+  }
+  .roster-screen .panel > .desc {
+    display: none;
+  }
+  .roster-body {
+    margin: 6px 0;
+    gap: 10px;
+    grid-template-columns: minmax(200px, 0.9fr) minmax(0, 1.4fr);
+  }
+  .roster-list {
+    max-height: calc(100vh - 110px);
+  }
+  .roster-row {
+    padding: 4px 8px;
+    font-size: 13px;
+  }
+  .roster-detail {
+    gap: 6px;
+  }
+  .roster-detail input {
+    padding: 4px 8px;
+    font-size: 14px;
+  }
+  .roster-detail label {
+    font-size: 0;
+    gap: 0;
+  }
+  .roster-screen .ovr.big {
+    font-size: 17px;
+    padding: 4px 8px;
+  }
+  .role-pick .btn,
+  .roster-tools .btn,
+  .roster-starter .btn {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  .roster-starter {
+    font-size: 12px;
+  }
+  .stat-row {
+    grid-template-columns: minmax(70px, 1fr) 30px minmax(40px, 1fr) 26px 30px;
+    gap: 6px;
+  }
+  .stat-name {
+    font-size: 12px;
+  }
+  .stat-btn {
+    min-width: 30px;
+    padding: 2px 0;
+  }
+  .roster-foot .btn {
+    padding: 6px 12px;
+  }
+}
+.roster-screen.no-anim,
+.roster-screen.no-anim .panel {
+  animation: none;
+}
+.roster-row,
+.roster-sep {
+  flex-shrink: 0;
+}

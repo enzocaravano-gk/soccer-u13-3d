@@ -16,6 +16,7 @@ import { Situation } from './ai/situation';
 import { RestartInfo, RestartType, TacticalContext } from './ai/tactics';
 import { InputFrame, chargeToPower, humanCommand, humanSwitchPressed } from './human';
 import { playerName } from './teams';
+import { abilityOf, pickLineup, shortName, type RosterPlayer } from './roster';
 import { Emitter } from '../core/events';
 import { Rng } from '../core/rng';
 import { clamp, hyp } from '../core/math';
@@ -82,6 +83,11 @@ export interface MatchOptions {
   teamNames?: [string, string];
   /** Rules profile; defaults to Standard for 11v11 and Arcade for 3v3 / 5v5 (see src/sim/rules.ts). */
   rules?: RulesProfileName;
+  /**
+   * SOCCER U13 rosters for the two teams (src/sim/roster.ts): who plays each position, their names, numbers
+   * and abilities. Without one a team plays with unrated, generated players. Not used on the practice pitch.
+   */
+  rosters?: [readonly RosterPlayer[] | null, readonly RosterPlayer[] | null];
 }
 
 /**
@@ -260,6 +266,7 @@ export class Match {
       teamNames: ['Home', 'Away'],
       periods: 1,
       rules: rulesForFormat(opts.format),
+      rosters: [null, null],
       ...opts,
     };
     const o = this.options;
@@ -349,9 +356,13 @@ export class Match {
     }
     let id = 0;
     for (const t of [0, 1] as TeamId[]) {
+      const roster = o.mode !== 'practice' ? o.rosters?.[t] : null;
+      const lineup = roster ? pickLineup(roster, roles[t]) : null;
       roles[t].forEach((role, i) => {
-        const num = role === 'GK' ? 1 : i + (role === 'FWD' ? 8 : 2);
-        const p = new Player(id++, t, role, num, playerName(t, i), i);
+        const sp = lineup?.[i];
+        const num = sp ? sp.number : role === 'GK' ? 1 : i + (role === 'FWD' ? 8 : 2);
+        const p = new Player(id++, t, role, num, sp ? shortName(sp.name) : playerName(t, i), i);
+        if (sp) p.ability = abilityOf(sp.stats);
         this.world.players.push(p);
         this.commands.push(emptyCommand());
       });

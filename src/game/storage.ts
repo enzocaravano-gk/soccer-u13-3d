@@ -35,6 +35,8 @@ export const STORAGE_KEYS = {
   progress: 'player-progress-v1',
   /** The XI Nations Cup in progress and past cups (src/game/tournament/record.ts). Brand-neutral by design. */
   tournament: 'tournament-v1',
+  /** SOCCER U13: the player's own 13-player roster with abilities (src/game/myRoster.ts). */
+  roster: 'soccer-u13-roster-v1',
   /** Movement-lab tuning (developer tool, `?lab`). */
   devTuning: 'floodlight-fc-tuning-v1',
 } as const;

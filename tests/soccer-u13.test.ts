@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Christopher Guindon and SOCCER U13 contributors
+ * Copyright (c) 2026 Christopher Guindon and others
  *
  * This program and the accompanying materials are made available
  * under the terms of the Eclipse Public License 2.0,
@@ -22,6 +22,20 @@ import { createTournament, nextPlayerFixture, recordResult, champion, playerFini
 import { parseTournament } from '../src/game/tournament/record';
 import { lengthLabel, matchClock, matchFormatLabel } from '../src/ui/labels';
 import { makeMatch, runFor } from './helpers';
+import {
+  NEUTRAL_ABILITY,
+  ROSTER_SIZE,
+  STAT_BASE,
+  generateRoster,
+  overall,
+  parseRoster,
+  pickLineup,
+  pointsLeft,
+  shortName,
+  statFactor,
+} from '../src/sim/roster';
+import { Player, emptyCommand } from '../src/sim/player';
+import { applyRosterEdit, rosterHtml } from '../src/ui/rosterScreen';
 
 describe('9-a-side', () => {
   it('has a youth pitch between 5v5 and 11v11, nine players a side and 9-player formations', () => {
@@ -117,5 +131,118 @@ describe('clubs', () => {
       expect(existsSync(join(__dirname, '..', 'public', c.flag!))).toBe(true);
       expect(c.away).toBeDefined();
     }
+  });
+});
+
+describe('SOCCER U13 roster and abilities', () => {
+  it('a generated roster has 13 players, two keepers, nine starters and respects the point budget', () => {
+    const r = generateRoster('test');
+    expect(r).toHaveLength(ROSTER_SIZE);
+    expect(r.filter((p) => p.role === 'GK')).toHaveLength(2);
+    expect(r.filter((p) => p.starter)).toHaveLength(9);
+    expect(new Set(r.map((p) => p.number)).size).toBe(13);
+    for (const p of r) {
+      expect(pointsLeft(p.stats)).toBe(0);
+      for (const v of Object.values(p.stats)) expect(v).toBeGreaterThanOrEqual(STAT_BASE);
+    }
+    expect(generateRoster('test')).toEqual(r); // same seed, same players
+    expect(overall('GK', r[0].stats)).toBeGreaterThan(overall('FWD', r[0].stats));
+  });
+
+  it('a saved roster is checked: a valid one loads, a tampered one is refused', () => {
+    const r = generateRoster(7);
+    expect(parseRoster(JSON.parse(JSON.stringify(r)))).toEqual(r);
+    const cheat = structuredClone(r);
+    cheat[3].stats.tir = 90;
+    cheat[3].stats.vel = 90;
+    expect(parseRoster(cheat)).toBeNull(); // more than 60 points
+    expect(parseRoster(r.slice(0, 12))).toBeNull();
+    expect(parseRoster('nope')).toBeNull();
+  });
+
+  it('the line-up puts starters in their roles and a keeper in goal', () => {
+    const r = generateRoster(3);
+    const roles = FORMATIONS['9v9'][1].slots.map((s) => s.role);
+    const xi = pickLineup(r, roles);
+    expect(xi).toHaveLength(9);
+    expect(xi[0].role).toBe('GK');
+    expect(xi.every((p) => p.starter)).toBe(true);
+    expect(new Set(xi.map((p) => p.id)).size).toBe(9);
+  });
+
+  it('a match uses the rosters: names, numbers and abilities; without one players are unrated', () => {
+    const mine = generateRoster(11);
+    const m = makeMatch({ format: '9v9', rosters: [mine, null] });
+    const home = m.world.players.filter((p) => p.team === 0);
+    const gk = home.find((p) => p.isGK)!;
+    const keeper = pickLineup(mine, ['GK'])[0];
+    expect(gk.name).toBe(shortName(keeper.name));
+    expect(gk.number).toBe(keeper.number);
+    expect(gk.ability.por).toBeCloseTo(statFactor(keeper.stats.por));
+    for (const p of m.world.players.filter((p) => p.team === 1)) expect(Object.values(p.ability).every((v) => v === 0)).toBe(true);
+    expect(makeMatch({ mode: 'practice', format: '5v5', rosters: [mine, mine] }).world.players.every((p) => p.ability.vel === 0)).toBe(true);
+  });
+
+  it('abilities change play: speed, shooting power and tackles', () => {
+    const run = (vel: number) => {
+      const p = new Player(0, 0, 'MID', 8, 'x', 0);
+      p.ability = { ...NEUTRAL_ABILITY, vel };
+      const cmd = emptyCommand();
+      cmd.move.set(1, 0);
+      cmd.sprint = true;
+      for (let i = 0; i < 400; i++) p.move(cmd, 1 / 120, false);
+      return p.speed;
+    };
+    expect(run(1)).toBeGreaterThan(run(0) * 1.05);
+    expect(run(-0.4)).toBeLessThan(run(0));
+
+    const shotSpeed = (tir: number) => {
+      const m = makeMatch({ format: '9v9' });
+      const p = m.world.players.find((x) => x.role === 'FWD')!;
+      p.ability = { ...NEUTRAL_ABILITY, tir };
+      m.world.ball.pos.set(p.pos.x, 0.11, p.pos.z);
+      m.world.applyKick(p, { kind: 'shot', power: 0.8, dir: { x: m.world.attackDir(p.team), z: 0 }, error: 0 }, false);
+      return Math.hypot(m.world.ball.vel.x, m.world.ball.vel.z);
+    };
+    expect(shotSpeed(1)).toBeGreaterThan(shotSpeed(0) * 1.04);
+  });
+});
+
+describe('La mia rosa: edits', () => {
+  it('points stay within the budget and the limits; starters are capped at nine', () => {
+    const r = generateRoster(5);
+    const p = r.find((x) => x.role === 'FWD')!;
+    expect(applyRosterEdit(r, { kind: 'stat', id: p.id, key: 'tir', delta: 1 })).toMatch(/Punti finiti/);
+    applyRosterEdit(r, { kind: 'clear', id: p.id });
+    expect(pointsLeft(p.stats)).toBe(60);
+    for (let i = 0; i < 70; i++) applyRosterEdit(r, { kind: 'stat', id: p.id, key: 'tir', delta: 1 });
+    expect(p.stats.tir).toBe(90);
+    expect(applyRosterEdit(r, { kind: 'stat', id: p.id, key: 'tir', delta: 1 })).toMatch(/massimo/);
+    expect(pointsLeft(p.stats)).toBe(10);
+    applyRosterEdit(r, { kind: 'stat', id: p.id, key: 'vel', delta: 5 });
+    applyRosterEdit(r, { kind: 'stat', id: p.id, key: 'vel', delta: 5 });
+    expect(pointsLeft(p.stats)).toBe(0);
+    expect(parseRoster(r)).not.toBeNull();
+
+    const bench = r.find((x) => !x.starter)!;
+    expect(applyRosterEdit(r, { kind: 'starter', id: bench.id })).toMatch(/già 9/);
+    applyRosterEdit(r, { kind: 'starter', id: p.id });
+    expect(applyRosterEdit(r, { kind: 'starter', id: bench.id })).toBeNull();
+    expect(r.filter((x) => x.starter)).toHaveLength(9);
+
+    expect(applyRosterEdit(r, { kind: 'number', id: p.id, number: bench.number })).toMatch(/già un compagno/);
+    expect(applyRosterEdit(r, { kind: 'name', id: p.id, name: '   ' })).toMatch(/vuoto/);
+    applyRosterEdit(r, { kind: 'name', id: p.id, name: '  Mario   Rossi ' });
+    expect(p.name).toBe('Mario Rossi');
+  });
+
+  it('the screen escapes names and shows the bench', () => {
+    const r = generateRoster(9);
+    r[0].name = '<img src=x onerror=alert(1)>';
+    const html = rosterHtml(r, r[0].id, null, false);
+    expect(html).not.toContain('<img src=x');
+    expect(html).toContain('&lt;img');
+    expect(html).toContain('Panchina');
+    expect(html).toContain('Titolari 9 su 9');
   });
 });

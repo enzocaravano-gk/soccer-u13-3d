@@ -17,6 +17,7 @@ Add entries under **Unreleased** as part of your pull request. The maintainer mo
 - **9-a-side format** (`9v9`): youth pitch (72 × 48 m), smaller goals, 3-2-3 and 3-3-2 formations. The default format.
 - **Matches in four quarters** for 9-a-side: the length setting is one period (2 minutes by default), the scoreboard shows the period and the time left, and kick-offs alternate.
 - **8-team cup** (`mini8`): two groups of four, semi-finals and a final. The default cup.
+- **My squad (La mia rosa)**: 13 players (9 starters, 4 substitutes) with name, number, role and six abilities (pace, shooting, passing, dribbling, defending, goalkeeping), with 60 points to spread per player. Abilities change speed, shot power and accuracy, passing accuracy, tackles, interceptions and the keeper's reactions and dives; computer clubs have their own fixed rosters. The roster is saved in the browser and included in saved-data exports.
 - **Two-button touch controls**: TIRA (hold for power) and PASSA (tap to pass, hold to cross; the longer the hold, the longer the cross). When defending they become CONTRASTO (a slide with the joystick at the rim) and CAMBIA.
 - **Fictional youth clubs** with generated crests replace the national teams in menus, matches and the cup.
 

@@ -198,7 +198,7 @@ export class World {
       p.diveDir = dz;
       p.diveHeight = cmd.dive.height;
       // (The penalty boost mostly extends reach; a much faster dive just flies past the ball.)
-      const lateral = clamp(Math.abs(cmd.dive.z), 0.3, 1) * GK.diveSpeed * Math.min(1.1, p.diveBoost);
+      const lateral = clamp(Math.abs(cmd.dive.z), 0.3, 1) * GK.diveSpeed * Math.min(1.1, p.diveBoost) * (1 + 0.1 * p.ability.por);
       // Push-off: the body accelerates sideways over the wind-up (see Player.move).
       p.diveSpeed = dz * lateral;
       p.vel.set(p.vel.x * 0.3, p.vel.z * 0.5 + dz * lateral * 0.15);
@@ -355,6 +355,9 @@ export class World {
     const facingDot = Math.cos(p.facing) * dirX + Math.sin(p.facing) * dirZ;
     let err = (k.error ?? 0.02) * (1 + (1 - facingDot) * 0.6 + (p.speed > PLAYER.runSpeed ? 0.35 : 0));
     if (k.kind === 'shot') err *= 0.7 + k.power * 0.6;
+    // Abilities: better shooters and passers are more accurate (×1 for an unrated player).
+    if (k.kind === 'shot') err *= 1 - 0.3 * p.ability.tir;
+    else if (k.kind === 'pass' || k.kind === 'through' || k.kind === 'lob' || k.kind === 'chip') err *= 1 - 0.35 * p.ability.pas;
     const angle = Math.atan2(dirZ, dirX) + rng.gaussian() * err;
     dirX = Math.cos(angle);
     dirZ = Math.sin(angle);
@@ -369,7 +372,7 @@ export class World {
 
     switch (k.kind) {
       case 'shot': {
-        const speed = lerp(14, 31.5, k.power);
+        const speed = lerp(14, 31.5, k.power) * (1 + 0.07 * p.ability.tir);
         const goalX = (this.attackDir(p.team) * pitchLen) / 2;
         const D = Math.max(2, Math.abs(goalX - ball.pos.x) / Math.max(0.2, Math.abs(dirX)));
         let h = k.height ?? lerp(0.25, 1.6, k.power);
@@ -608,7 +611,7 @@ export class World {
         const lk = this.lastKick;
         if (!intended && lk && !p.isGK && rel > 7 && this.time - lk.time < 2.5 && lk.playerId !== p.id) {
           if (p.interceptRoll === lk.time) continue;
-          const chance = clamp(1.3 - rel / 12, 0.2, 0.92);
+          const chance = clamp(1.3 - rel / 12 + 0.1 * p.ability.dif, 0.2, 0.92);
           if (this.rng.next() > chance) {
             p.interceptRoll = lk.time;
             // Sometimes it clips the foot on the way past.
@@ -882,6 +885,7 @@ export class World {
           const facingDot = Math.cos(victim.facing) * fx + Math.sin(victim.facing) * fz; // +1 = from behind
           const front = Math.max(0, -facingDot);
           let chance = slide ? 0.55 + 0.35 * e : 0.22 + 0.58 * e + 0.15 * front - Math.min(0.2, victim.speed * 0.022);
+          chance += 0.12 * t.ability.dif - 0.1 * victim.ability.dri; // good defenders win more, good dribblers lose fewer
           if (shielded) chance -= 0.32;
           if (victim.evade > 0) chance -= 0.45;
           success = this.rng.next() < clamp(chance, 0.04, 0.95);
@@ -982,7 +986,7 @@ export class World {
         const dz = g.diveDir;
         // (Penalty difficulty boost also stretches the keeper out faster — the ball arrives in ~0.4 s.)
         const e = clamp((g.animTime - 0.04) / (GK.diveExtendTime / g.diveBoost), 0, 1);
-        const ext = 0.35 + GK.diveReach * g.diveBoost * e * e * (3 - 2 * e);
+        const ext = 0.35 + GK.diveReach * g.diveBoost * (1 + 0.12 * g.ability.por) * e * e * (3 - 2 * e);
         ax = g.pos.x;
         ay = g.y + 0.35;
         az = g.pos.z - dz * 0.3;

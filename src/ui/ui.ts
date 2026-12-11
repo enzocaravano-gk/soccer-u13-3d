@@ -16,6 +16,9 @@ import type { CupRecord } from '../game/tournament/record';
 import type { SiteConfig } from '../game/siteConfig';
 import { champion, nextPlayerFixture, type CupFormat } from '../game/tournament/cup';
 import { cupFinishedHtml, cupHubHtml, cupSetupHtml, fixtureLabel } from './cupScreen';
+import { applyRosterEdit, rosterHtml, sortedRoster, type RosterEdit } from './rosterScreen';
+import { loadMyRoster, saveMyRoster } from '../game/myRoster';
+import { generateRoster, type RosterPlayer, type StatKey } from '../sim/roster';
 import { MAX_IMPORT_BYTES, applySaveFile, exportSaveData, readSaveFile, resetAllData, resetProgress, type SaveFile } from '../game/saveData';
 import { download, stamp } from '../game/diagnostics';
 import { TeamIdentity } from '../sim/teams';
@@ -104,7 +107,21 @@ export interface MinimapData {
 }
 
 type Screen =
-  'loading' | 'menu' | 'setup' | 'settings' | 'howto' | 'about' | 'chooser' | 'pause' | 'fulltime' | 'tutorialOffer' | 'records' | 'cup' | 'error' | 'none';
+  | 'loading'
+  | 'menu'
+  | 'setup'
+  | 'settings'
+  | 'howto'
+  | 'about'
+  | 'chooser'
+  | 'pause'
+  | 'fulltime'
+  | 'tutorialOffer'
+  | 'records'
+  | 'cup'
+  | 'roster'
+  | 'error'
+  | 'none';
 
 const el = <T extends HTMLElement = HTMLElement>(html: string): T => {
   const t = document.createElement('template');
@@ -291,6 +308,7 @@ export class UI {
         <button class="btn primary big" data-action="play">Amichevole<small>${matchFormatLabel(s.format, s.minutes)} · ${DIFFICULTY_LABEL[s.difficulty]}</small></button>
         ${this.cupMenuButton()}
         <div class="menu-row">
+          <button class="btn" data-action="roster">La mia rosa</button>
           <button class="btn" data-action="setup">Squadre e opzioni</button>
           <button class="btn" data-action="penalties">Rigori</button>
         </div>
@@ -955,6 +973,39 @@ export class UI {
     this.setScreen('cup');
   }
 
+  private roster: RosterPlayer[] | null = null;
+  private rosterSel = '';
+  private rosterNote: string | null = null;
+  private rosterConfirmNew = false;
+
+  /** "La mia rosa": edit the player's 13 players (src/ui/rosterScreen.ts). Every change is saved at once. */
+  showRoster(): void {
+    this.roster ??= loadMyRoster();
+    if (!this.roster.some((p) => p.id === this.rosterSel)) this.rosterSel = sortedRoster(this.roster)[0].id;
+    // Re-rendering replaces the screen: keep the scroll positions so a tap on + doesn't jump to the top.
+    const old = this.screens.get('roster');
+    const scroll = old ? [...old.querySelectorAll<HTMLElement>('.panel, .roster-list')].map((n) => n.scrollTop) : [];
+    const node = el(rosterHtml(this.roster, this.rosterSel, this.rosterNote, this.rosterConfirmNew));
+    if (old && this.current === 'roster') node.classList.add('no-anim'); // an edit, not a new screen
+    node.addEventListener('change', (e) => {
+      const input = e.target as HTMLInputElement;
+      const field = input.dataset.field;
+      if (field === 'name') this.editRoster({ kind: 'name', id: this.rosterSel, name: input.value });
+      else if (field === 'number') this.editRoster({ kind: 'number', id: this.rosterSel, number: Number(input.value) });
+    });
+    this.mount('roster', node);
+    [...node.querySelectorAll<HTMLElement>('.panel, .roster-list')].forEach((n, i) => (n.scrollTop = scroll[i] ?? 0));
+    if (this.current !== 'roster') this.setScreen('roster');
+  }
+
+  private editRoster(e: RosterEdit): void {
+    if (!this.roster) return;
+    this.rosterConfirmNew = false;
+    this.rosterNote = applyRosterEdit(this.roster, e);
+    if (!this.rosterNote) saveMyRoster(this.roster);
+    this.showRoster();
+  }
+
   /**
    * Records: the player's statistics, every achievement (locked ones included, with their conditions)
    * and recent matches. Plain words and numbers, readable by young players and screen readers.
@@ -1073,6 +1124,46 @@ export class UI {
         break;
       case 'records':
         this.showRecords();
+        break;
+      case 'roster':
+        this.roster = null;
+        this.rosterNote = null;
+        this.rosterConfirmNew = false;
+        this.showRoster();
+        break;
+      case 'rosterSel':
+        this.rosterSel = node.dataset.id!;
+        this.rosterNote = null;
+        this.rosterConfirmNew = false;
+        this.showRoster();
+        break;
+      case 'rosterStat':
+        this.editRoster({ kind: 'stat', id: this.rosterSel, key: node.dataset.k as StatKey, delta: Number(node.dataset.d) as 1 | -1 });
+        break;
+      case 'rosterRole':
+        this.editRoster({ kind: 'role', id: this.rosterSel, role: node.dataset.v as RosterPlayer['role'] });
+        break;
+      case 'rosterStarter':
+        this.editRoster({ kind: 'starter', id: this.rosterSel });
+        break;
+      case 'rosterAuto':
+        this.editRoster({ kind: 'auto', id: this.rosterSel, seed: Math.floor(Math.random() * 1e9) });
+        break;
+      case 'rosterClear':
+        this.editRoster({ kind: 'clear', id: this.rosterSel });
+        break;
+      case 'rosterNew':
+        if (!this.rosterConfirmNew) {
+          this.rosterConfirmNew = true;
+          this.rosterNote = null;
+        } else {
+          this.roster = generateRoster(Math.floor(Math.random() * 1e9));
+          saveMyRoster(this.roster);
+          this.rosterConfirmNew = false;
+          this.rosterNote = 'Nuova rosa pronta.';
+          this.rosterSel = '';
+        }
+        this.showRoster();
         break;
       case 'cup':
         this.cupConfirmAbandon = false;
@@ -1309,6 +1400,7 @@ export class UI {
       case 'about':
       case 'records':
       case 'cup':
+      case 'roster':
         if (this.pauseFrom === 'match' && this.previous === 'pause') {
           this.setScreen('pause');
         } else if (this.pauseFrom === 'match' && (this.current === 'settings' || this.current === 'howto')) {

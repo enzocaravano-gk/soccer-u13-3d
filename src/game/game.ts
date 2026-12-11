@@ -16,6 +16,7 @@ import { loadProgress, recordCupMilestone, recordMatch, recordTutorialCompleted,
 import { achievementById, type AchievementId } from './achievements';
 import { TeamIdentity } from '../sim/teams';
 import { CLUBS, clubByCode } from '../sim/clubs';
+import { rosterForClub } from './myRoster';
 import { DIFFICULTY_LABEL, FORMAT_LABEL, matchClock } from '../ui/labels';
 import { chargeToPower, consumeEdges } from '../sim/human';
 import { pickPassTarget } from '../sim/ai/evaluate';
@@ -303,7 +304,8 @@ export class Game implements UIHost {
     this.attract = attract;
     this.clubs = clubs;
     this.mode = opts.mode;
-    const m = new Match({ ...opts, teamNames: [clubs[0].name, clubs[1].name] });
+    // SOCCER U13: each club plays with its roster (the player's own for their club), abilities included.
+    const m = new Match({ ...opts, teamNames: [clubs[0].name, clubs[1].name], rosters: [rosterForClub(clubs[0].short), rosterForClub(clubs[1].short)] });
     this.match = m;
     const preset = { ...QUALITY[this.activeQuality] };
     this.view = new MatchView(
